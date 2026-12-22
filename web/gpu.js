@@ -1,12 +1,13 @@
 // Gaming PC on the home page. It faces forward and stays put; drag, flick, or use the arrow keys to spin it, and it turns back to the front.
+// Scrolling down, or pinching out on a trackpad, takes it apart: the camera backs off and each part flies to its own space beside its description.
 // The model is web/gaming-pc.glb.gz, made by models/gaming-pc/web.py from models/gaming-pc/gaming-pc.blend (1 unit = 100 mm).
 // Until the canvas is .ready the page shows a still picture of the PC, so any failure in here leaves that up.
-// The page's CSS says where the PC sits, by where it puts that picture.
+// The page's CSS says where the PC sits, by where it puts that picture, and where each part lands, by the empty <i> next to its description.
 import * as THREE from "./three-0.180.0/three.module.min.js";
 import { GLTFLoader } from "./three-0.180.0/GLTFLoader.js";
 
 const REST = { tilt: 0.1, yaw: 0 };        // facing forward, seen from slightly above, radians (gaming-pc.webp shows the same)
-const FRAME = { width: 6.4, height: 6.5 }; // the least scene that must stay in view: the PC is 5.3 wide, 5.5 tall, 3.1 deep
+const FRAME = { width: 6.2, height: 6.1 }; // the least scene that must stay in view: the PC is 5.1 wide, 4.9 tall, 3.1 deep
 const LOOK = { light: { exposure: 1.15, env: 0.9 }, dark: { exposure: 1.15, env: 0.9 } };
 const MAX_DPR = 2, MAX_STEP = 0.05, FRICTION = 1.9, FAN_SPEED = 3.2, KEY_TURN = 0.2, MAX_FLICK = 9;
 const BACK_AFTER = 0.8, BACK_SPEED = 2.5;  // seconds after letting go until it turns back to the front, and how briskly
@@ -14,17 +15,37 @@ const SLOW_FRAME = 0.045, SLOW_LIMIT = 40; // under 22 fps for this many frames,
 // The model was built with RGB lights in these parts. They are switched off here: color, metal, roughness.
 const UNLIT = { rgb: [0.2, 0, 0.45], rgb_soft: [0.2, 0, 0.45], rgb_blade: [0.09, 0, 0.35], coolant: [0.55, 0, 0.15] };
 
+// Taking it apart. turn: how a part is held up to be seen (tilt, yaw, roll). after: when it leaves, so what sits in front goes first.
+// lift: how far it comes towards the visitor on the way, to clear the case; the power supply slides out behind it instead.
+const PARTS = {
+  Card: { turn: [-0.7, 0.3, 0], after: 0.06, lift: 4 },
+  Motherboard: { turn: [0.12, 0.4, 0], after: 0.4, lift: 2.5 },
+  Cooler: { turn: [0.15, 0.5, 0], after: 0.22, lift: 3.5 },
+  Memory: { turn: [0.2, 0.95, 0], after: 0.3, lift: 3 },
+  Case: { turn: [REST.tilt, 0, 0], after: 0, lift: 0 },
+  Radiator: { turn: [-0.75, -0.3, 0], after: 0.18, lift: 4 },
+  Pump: { turn: [0.12, -0.4, 0], after: 0.1, lift: 3.5 },
+  Fans: { turn: [0.12, -0.4, Math.PI / 2], after: 0.26, lift: 3 },
+  Power: { turn: [0.5, -0.45, 0], after: 0.02, lift: -1.5 },
+};
+const CABLES = { after: 0.3, depth: 1.7 }; // the loose cables pull back through the case wall, done by this share of the move
+const FLIGHT = 0.6;                        // the share of the whole move that one part's own trip takes
+const APART_OVER = 1.1;                    // screens of scrolling from together to apart; the rest of the pinned scroll is for reading
+const FOLLOW = 7, MAX_GROW = 2.4, PINCH = 4; // how tightly parts follow the scroll, the most a small part is enlarged, pixels scrolled per pinch step
+
 const canvas = document.getElementById("gpu"), stillPicture = document.getElementById("still");
 const motion = matchMedia("(prefers-reduced-motion: reduce)"), root = document.documentElement;
 const resting = () => motion.matches || "paused" in root.dataset; // less motion asked for, here or in the system settings
+const show = document.querySelector(".show"), hero = document.querySelector(".hero"), labels = [...document.querySelectorAll(".parts > li")];
+const oneAtATime = matchMedia("(max-aspect-ratio: 23/20), (max-height: 480px)"); // small screens show one description at a time, as in the CSS
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 
-const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+const giveUp = (error) => { root.dataset.flat = ""; throw error; }; // no 3D here: the page keeps the picture and drops the extra scrolling
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true }); } catch (error) { giveUp(error); }
 renderer.toneMapping = THREE.NeutralToneMapping;
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
-const card = new THREE.Group(); // the PC, what the visitor turns
-scene.add(card);
+const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 200);
 
 // Photo-studio softboxes for the metal to reflect, one of them low, so the underside is not black.
 function studio() {
@@ -50,12 +71,13 @@ function studio() {
 }
 
 // ---- how the PC is painted
-// One shader does every solid part: each corner of the model carries a palette row and how open it is to the room.
+// One shader does every solid part: each corner of the model carries a palette row and how open it is to the room,
+// both with the PC together (a) and with its part out on its own (r).
 let pc = null;
-const shared = { palette: { value: [] }, toPc: { value: new THREE.Matrix4() } };
+const shared = { palette: { value: [] }, apart: { value: 0 } };
 const VERTEX = `
 attribute vec4 color; attribute float _row;
-uniform vec4 palette[ROWS * 2]; uniform mat4 toPc;
+uniform vec4 palette[ROWS * 2]; uniform float apart;
 varying vec3 vPaint, vSpot, vFace; varying vec4 vKind; varying float vOpen;
 `;
 const FRAGMENT = `
@@ -71,8 +93,8 @@ function solid(map, screen, rows) {
     Object.assign(shader.uniforms, shared);
     const edit = (kind, pairs) => { for (const [from, to] of pairs) shader[kind] = shader[kind].replace(from, to); };
     edit("vertexShader", [["void main() {", VERTEX.replace("ROWS", rows) + `void main() {
-      int row = int(_row + 0.5) * 2; vPaint = palette[row].rgb; vKind = palette[row + 1]; vOpen = color.a;
-      mat4 home = toPc * modelMatrix; vSpot = (home * vec4(position, 1.0)).xyz; vFace = mat3(home) * normal;`]]);
+      int row = int(_row + 0.5) * 2; vPaint = palette[row].rgb; vKind = palette[row + 1]; vOpen = mix(color.a, color.r, apart);
+      vSpot = position; vFace = normal;`]]);
     edit("fragmentShader", [
       ["void main() {", FRAGMENT + "void main() {"],
       ["#include <color_fragment>", `
@@ -93,12 +115,13 @@ function solid(map, screen, rows) {
   material.customProgramCacheKey = () => `pc${screen}`;
   return material;
 }
-function clear(tint, shine) { // glass and clear plastic: a little tint, and what the room reflects in it
+function clear(tint, shine, goes) { // glass and clear plastic: a little tint, and what the room reflects in it. The case's glass goes away when the PC comes apart
   const material = new THREE.MeshStandardMaterial({ color: 0, roughness: 0.05, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor });
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>",
-      `gl_FragColor = vec4(totalSpecular * ${shine.toFixed(2)}, min(1.0, ${tint.toFixed(3)} + max(totalSpecular.r, totalSpecular.b) * 0.5));`);
+    shader.uniforms.apart = shared.apart;
+    shader.fragmentShader = shader.fragmentShader.replace("void main() {", "uniform float apart;\nvoid main() {").replace("#include <opaque_fragment>",
+      `gl_FragColor = vec4(totalSpecular * ${shine.toFixed(2)}, min(1.0, ${tint.toFixed(3)} + max(totalSpecular.r, totalSpecular.b) * 0.5)) * ${goes ? "(1.0 - apart)" : "1.0"};`);
   };
   material.customProgramCacheKey = () => `clear${tint}`;
   return material;
@@ -106,14 +129,13 @@ function clear(tint, shine) { // glass and clear plastic: a little tint, and wha
 const paints = {};
 function dress(part, rows) {
   const { name, map } = part.material;
-  part.material = paints[name] ??= name === "glass" ? clear(0.06, 0.7) : name === "acrylic" ? clear(0.02, 0.5) : solid(map, name === "lcd", rows);
+  part.material = paints[name] ??= name === "glass" ? clear(0.06, 0.7, true) : name === "acrylic" ? clear(0.02, 0.5, false) : solid(map, name === "lcd", rows);
   part.renderOrder = { acrylic: 1, glass: 2 }[name] ?? 0;
 }
 
 function draw() {
   if (!pc) return;
-  scene.updateMatrixWorld();
-  shared.toPc.value.copy(pc.matrixWorld).invert();
+  place();
   renderer.render(scene, camera);
 }
 
@@ -124,17 +146,92 @@ function applyTheme() {
   wake();
 }
 
+// ---- taking it apart
+let cables = null, cablesHome = 0;
+const parts = [];                          // { node, home, size, grip, label, slot, ...PARTS[name] }
+const stage = { near: null, far: null };   // the camera's distance and the box it frames, in canvas pixels: together, and apart
+let apart = 0, chosen = 0;                 // 0 together, 1 apart; and whose description a small screen shows
+const smooth = (x) => { x = THREE.MathUtils.clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
+const mix = THREE.MathUtils.lerp, away = (tall) => tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+const scrolled = () => -show.getBoundingClientRect().top / innerHeight, longest = () => (show.offsetHeight - hero.offsetHeight) / innerHeight; // both in screens
+
+function measure(view, box) { // reads the page's layout: where the PC goes, and where each part goes
+  const tall = Math.max(FRAME.height, (FRAME.width * box.height) / box.width);
+  stage.near = { x: box.left - view.left, y: box.top - view.top, w: box.width, h: box.height, z: away(tall) };
+  const room = parts.find((part) => part.name === "Case");
+  if (!room) return;
+  for (const part of parts) {
+    const slot = part.label.querySelector("i").getBoundingClientRect();
+    part.slot = { x: (slot.left + slot.right - view.left - view.right) / 2, y: (view.top + view.bottom - slot.top - slot.bottom) / 2, w: slot.width, h: slot.height };
+  }
+  const unit = Math.max(room.held.x / room.slot.w, room.held.y / room.slot.h); // how much of the scene one pixel shows, with the case at its real size
+  stage.far = { x: 0, y: 0, w: view.width, h: view.height, z: away(view.height * unit) };
+  for (const { slot, held, out } of parts) {
+    out.at.set(slot.x * unit, slot.y * unit, 0);
+    out.grow = Math.min((slot.w * unit) / held.x, (slot.h * unit) / held.y, MAX_GROW);
+  }
+}
+const user = new THREE.Quaternion(), spare = new THREE.Vector3();
+function place() { // puts the camera and every part where the scroll says
+  const { near, far } = stage, back = smooth(apart);
+  if (!near || !far) return;
+  const [x, y, w, h, z] = ["x", "y", "w", "h", "z"].map((key) => mix(near[key], far[key], back));
+  camera.position.z = z;
+  camera.aspect = w / h;
+  camera.setViewOffset(w, h, -x, -y, far.w, far.h); // frame that box, but draw the whole canvas around it, so a flicked PC is never cut off
+  shared.apart.value = back;
+  const pulled = smooth(apart / CABLES.after);
+  cables.position.z = cablesHome - pulled * CABLES.depth / cables.parent.userData.unit;
+  cables.visible = pulled < 1;
+  user.copy(front).invert().premultiply(held); // what the visitor's own turning adds
+  for (const { node, home, after, lift, out, label, pick } of parts) {
+    const trip = THREE.MathUtils.clamp((apart - after * (1 - FLIGHT) / 0.4) / FLIGHT, 0, 1), across = smooth((trip - 0.12) / 0.88);
+    node.position.copy(home).applyQuaternion(held).lerp(out.at, across);
+    node.position.z += Math.sin(Math.PI * smooth(trip)) * lift;
+    node.quaternion.copy(front).slerp(out.turn, across).premultiply(user);
+    node.scale.setScalar(node.userData.unit * mix(1, out.grow * pick, across));
+    label.classList.toggle("in", trip > 0.95 && apart > 0.85); // once the part and the camera have nearly stopped
+  }
+}
+function follow(step, still) { // moves everything towards where the page is scrolled to
+  if (!parts.length) return;
+  const at = scrolled(), target = THREE.MathUtils.clamp(at / Math.min(APART_OVER, longest()), 0, 1), few = oneAtATime.matches;
+  apart = motion.matches ? Math.round(target) : still ? target : mix(target, apart, Math.exp(-step * FOLLOW));
+  if (Math.abs(apart - target) < 0.0005) apart = target;
+  chosen = THREE.MathUtils.clamp(Math.floor(((at - APART_OVER) / (longest() - APART_OVER)) * parts.length), 0, parts.length - 1);
+  hero.classList.toggle("apart", apart > 0.05);
+  parts.forEach((part, i) => {
+    const goal = !few ? 1 : i === chosen ? 1.12 : 0.8;
+    part.pick = still ? goal : mix(goal, part.pick, Math.exp(-step * FOLLOW));
+    part.label.classList.toggle("now", i === chosen);
+  });
+}
+addEventListener("scroll", () => wake(), { passive: true });
+
+// Pinching out on a trackpad scrolls through the same move, and pinching in goes back. A real zoom (Ctrl or Cmd with + and -, Ctrl with a mouse wheel, fingers on a touch screen) is left alone.
+let ctrl = false, pinch = 1;
+for (const type of ["keydown", "keyup"]) addEventListener(type, (e) => { ctrl = e.ctrlKey; });
+addEventListener("blur", () => { ctrl = false; });
+function squeeze(e, amount) { // amount: above 0 when zooming out
+  const at = scrolled(), end = Math.min(APART_OVER, longest());
+  if (!parts.length || (visualViewport?.scale ?? 1) > 1.01 || at < -0.01 || at > longest() || (amount < 0 && at <= 0.001)) return;
+  e.preventDefault();
+  const to = amount > 0 ? Math.max(at, Math.min(end, at + amount)) : Math.max(0, at + amount);
+  scrollBy({ top: (to - at) * innerHeight, behavior: "instant" });
+}
+show.addEventListener("wheel", (e) => { if (e.ctrlKey && !ctrl) squeeze(e, (e.deltaY * PINCH) / innerHeight); }, { passive: false });
+if (matchMedia("(pointer: fine)").matches) { // Safari reports a trackpad pinch this way
+  show.addEventListener("gesturestart", (e) => { pinch = 1; if (scrolled() > 0.001) e.preventDefault(); });
+  show.addEventListener("gesturechange", (e) => { squeeze(e, (pinch - e.scale) * 1.6); pinch = e.scale; });
+}
+
 let sharpness = MAX_DPR, slow = 0;
 function resize() {
   const view = canvas.getBoundingClientRect(), box = stillPicture.getBoundingClientRect();
-  if (!view.height || !box.width || !box.height) return; // no room for the card
+  if (!view.height || !box.width || !box.height) return; // no room for the PC
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, sharpness));
   renderer.setSize(view.width, view.height, false);
-  camera.aspect = box.width / box.height;
-  const tall = Math.max(FRAME.height, FRAME.width / camera.aspect);
-  camera.position.z = tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-  // Aim at the still picture's box, but draw the whole canvas around it, so a flicked card is never cut off.
-  camera.setViewOffset(box.width, box.height, view.left - box.left, view.top - box.top, view.width, view.height);
+  measure(view, box);
   wake();
 }
 
@@ -142,24 +239,26 @@ function resize() {
 const spin = { x: 0, y: 0 };                 // radians per second
 const drag = { id: null, x: 0, y: 0, at: 0, live: false };
 const step3 = new THREE.Quaternion(), front = new THREE.Quaternion().setFromAxisAngle(X, REST.tilt).multiply(step3.setFromAxisAngle(Y, REST.yaw));
-let idle = 0, fans = [], grip = null;
+const held = front.clone();                  // how the PC is turned right now
+let idle = 0, fans = [];
 
-function turn(x, y) { // about the screen's axes, so the card always follows the hand
-  card.quaternion.premultiply(step3.setFromAxisAngle(X, x)).premultiply(step3.setFromAxisAngle(Y, y)).normalize();
+function turn(x, y) { // about the screen's axes, so the PC always follows the hand. Once apart, every part turns on its own spot
+  held.premultiply(step3.setFromAxisAngle(X, x)).premultiply(step3.setFromAxisAngle(Y, y)).normalize();
 }
 const perPixel = () => Math.PI / THREE.MathUtils.clamp(innerWidth * 0.55, 260, 800);
 
 const ray = new THREE.Raycaster(), spot = new THREE.Vector2();
-function onCard(e) {
-  if (!grip) return false;
+function onCard(e) { // the part under the pointer
+  if (!parts.length) return null;
   const view = canvas.getBoundingClientRect();
   spot.set(((e.clientX - view.left) / view.width) * 2 - 1, 1 - ((e.clientY - view.top) / view.height) * 2);
   ray.setFromCamera(spot, camera);
-  return ray.intersectObject(grip).length > 0;
+  const hit = ray.intersectObjects(parts.map((part) => part.grip), false)[0];
+  return hit ? parts.find((part) => part.grip === hit.object) : null;
 }
 canvas.addEventListener("pointerdown", (e) => {
   if (drag.id !== null || e.button !== 0 || !onCard(e)) return;
-  Object.assign(drag, { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, live: e.pointerType !== "touch" });
+  Object.assign(drag, { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, live: e.pointerType !== "touch", moved: false });
   Object.assign(spin, { x: 0, y: 0 });
   canvas.setPointerCapture(e.pointerId);
   canvas.style.cursor = "grabbing";
@@ -173,6 +272,7 @@ canvas.addEventListener("pointermove", (e) => {
   const across = e.clientX - drag.x, down = e.clientY - drag.y;
   drag.live ||= Math.abs(across) > Math.abs(down); // a thumb going up or down is scrolling the page, not turning the card
   if (!drag.live) return;
+  drag.moved ||= Math.abs(across) + Math.abs(down) > 3;
   canvas.classList.add("spun"); // the hint has done its job
   const x = down * perPixel(), y = across * perPixel();
   const dt = Math.max(1, e.timeStamp - drag.at) / 1000, mix = 1 - Math.exp(-dt * 25);
@@ -186,6 +286,11 @@ function release(e) {
   if (e.pointerId !== drag.id) return;
   if (resting() || e.type === "pointercancel" || e.timeStamp - drag.at > 80) Object.assign(spin, { x: 0, y: 0 });
   for (const axis of ["x", "y"]) spin[axis] = THREE.MathUtils.clamp(spin[axis], -MAX_FLICK, MAX_FLICK);
+  const tapped = !drag.moved && apart > 0.9 && oneAtATime.matches && e.type === "pointerup" && onCard(e);
+  if (tapped) { // on a small screen, tapping a part shows its description
+    const to = APART_OVER + ((parts.indexOf(tapped) + 0.5) / parts.length) * (longest() - APART_OVER);
+    scrollBy({ top: (to - scrolled()) * innerHeight, behavior: "instant" });
+  }
   drag.id = null;
   idle = 0;
   canvas.style.cursor = onCard(e) ? "grab" : "";
@@ -207,8 +312,9 @@ let frame = 0, last = 0, lost = false, onScreen = true;
 function tick(now) {
   frame = 0;
   const gap = last ? (now - last) / 1000 : 0, step = Math.min(gap, MAX_STEP);
-  const held = drag.id !== null, still = resting();
-  if (held) idle = 0;
+  const gripped = drag.id !== null, still = resting();
+  follow(step, still);
+  if (gripped) idle = 0;
   else {
     turn(spin.x * step, spin.y * step);
     const slowing = Math.exp(-step * FRICTION);
@@ -216,7 +322,7 @@ function tick(now) {
     spin.y *= slowing;
     idle += step;
   }
-  if (!held && !still && idle >= BACK_AFTER) card.quaternion.slerp(front, 1 - Math.exp(-step * BACK_SPEED));
+  if (!gripped && !still && idle >= BACK_AFTER) held.slerp(front, 1 - Math.exp(-step * BACK_SPEED));
   if (!still) for (const [fan, way] of fans) fan.rotateY(step * FAN_SPEED * way);
   slow = Math.max(0, slow + (gap > SLOW_FRAME && gap < 0.25 ? 1 : -1));
   if (slow > SLOW_LIMIT && sharpness > 1) {
@@ -225,8 +331,8 @@ function tick(now) {
     resize();
   }
   draw();
-  canvas.classList.toggle("ready", !lost && !!grip);
-  const running = onScreen && !document.hidden && (!still || held);
+  canvas.classList.toggle("ready", !lost && !!pc);
+  const running = onScreen && !document.hidden && (!still || gripped);
   last = running ? now : 0;
   if (running) wake();
 }
@@ -250,7 +356,7 @@ async function load(url, tries = 4) {
     }
   }
 }
-const { scene: model } = await load("gaming-pc.glb.gz?v=4");
+const { scene: model } = await load("gaming-pc.glb.gz?v=8").catch(giveUp);
 pc = model.getObjectByName("PC");
 const { palette, names } = pc.userData;
 shared.palette.value = palette.flatMap((row, i) => {
@@ -263,12 +369,22 @@ model.traverse((part) => {
   // Side and bottom fans pull air in, the others push it out; the card's own two turn against each other.
   if (/^(FanRotor|CardFan)/.test(part.name)) fans.push([part, /Side|Bottom|Right/.test(part.name) ? 1 : -1]);
 });
-const size = new THREE.Box3().setFromObject(model);
-grip = new THREE.Mesh(new THREE.BoxGeometry(...size.getSize(new THREE.Vector3()).toArray()));
-size.getCenter(grip.position);
-grip.visible = false; // only there to be grabbed
-card.add(model, grip);
-card.quaternion.copy(front);
+scene.add(model);
+model.updateMatrixWorld(true);
+for (const label of labels) {
+  const name = label.dataset.part, node = pc.getObjectByName(name), { turn: angles, ...how } = PARTS[name], unit = node.scale.x;
+  const box = new THREE.Box3().setFromObject(node), size = box.getSize(new THREE.Vector3());
+  const out = { at: new THREE.Vector3(), grow: 1, turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(...angles)) };
+  const grip = new THREE.Mesh(new THREE.BoxGeometry(...size.clone().divideScalar(unit).toArray()));
+  grip.visible = false; // only there to be grabbed
+  node.userData.unit = unit;
+  node.add(grip);
+  const held = new THREE.Box3().setFromCenterAndSize(spare.set(0, 0, 0), size).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(out.turn)).getSize(new THREE.Vector3()); // its size as it is held up
+  parts.push({ name, node, home: node.position.clone(), grip, label, held, out, pick: 1, slot: null, ...how });
+}
+cables = pc.getObjectByName("Wires");
+pc.getObjectByName("Case").attach(cables);
+cablesHome = cables.position.z;
 
 studio();
 applyTheme();

@@ -82,10 +82,11 @@
     .out { flex: none; opacity: 0.7; transition: transform 160ms ease, opacity 160ms ease; } /* the "opens elsewhere" arrow */
     :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 10px; }
 
-    /* ---- hero: the words bottom left, the PC in the space that is left */
+    /* ---- hero: the words bottom left, the PC in the space that is left. It stays put while .show scrolls past, which takes the PC apart. */
+    .show::after { content: ""; display: block; height: 170svh; }
     .hero {
       --foot: clamp(24px, 7vh, 72px); /* the note, the hint and the pause button all sit this far up */
-      position: relative; isolation: isolate; min-height: 100svh;
+      position: sticky; top: 0; isolation: isolate; min-height: 100svh;
       display: grid; grid-template: "pitch card" 1fr / auto minmax(0, 1fr);
       pointer-events: none; /* the PC behind can still be grabbed */
     }
@@ -129,6 +130,30 @@
     .hint .keys, #gpu:focus-visible ~ .hint .drag { display: none; }
     #gpu:focus-visible ~ .hint .keys { display: inline; }
     #motion { position: absolute; right: calc(var(--side) - 11px); bottom: calc(var(--foot) - 11px); }
+    .pitch, .hint { transition: opacity 300ms ease, visibility 300ms; }
+    .hero.apart .pitch, .hero.apart .hint { opacity: 0; visibility: hidden; }
+    /* The parts: four down each side, the case in the middle. Each <i> is the space gpu.js flies that part into. */
+    .parts {
+      position: absolute; inset: 64px 0 0; margin: 0; padding: 20px var(--side) 28px; list-style: none;
+      display: grid; grid-auto-flow: column; gap: 12px clamp(20px, 3vw, 56px);
+      grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+    }
+    .parts li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(12px, 1.4vw, 24px); }
+    .parts i { align-self: stretch; }
+    .parts li:nth-child(-n+4) i { order: 1; } /* on the left the words come first, so the parts are nearest the case */
+    .parts li[data-part="Case"] { grid-area: 1 / 2 / -1; grid-template-columns: 100%; align-content: center; text-align: center; }
+    .parts li[data-part="Case"] i { width: min(100%, 100svh - 240px); aspect-ratio: 1.02; justify-self: center; }
+    .parts p {
+      margin: 0; color: var(--soft); font: 400 var(--small)/1.45 var(--text); text-wrap: pretty; text-shadow: var(--halo);
+      opacity: 0; transition: opacity 350ms ease;
+    }
+    .parts li[data-part="Case"] p { max-width: 24em; margin: 0 auto; }
+    .parts b { display: block; margin-bottom: 2px; color: var(--ink); font: 600 17px/1.3 var(--text); }
+    .parts li.in p { opacity: 1; }
+    #motion { transition: right 300ms ease; }
+    .hero.apart #motion { right: max(0px, var(--side) / 2 - 22px); } /* into the margin, clear of the words */
+    #gpu:not(.ready) ~ .parts, :root[data-flat] .parts { visibility: hidden; }
+    :root[data-flat] .show::after { display: none; }
     :root[data-paused] .to-pause, :root:not([data-paused]) .to-play { display: none; }
 
     /* ---- the page below, on the same moving map as the hero */
@@ -192,7 +217,7 @@
     }
     @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
     @media (prefers-reduced-motion: reduce) {
-      .tabs a, .out, .actions a, .hint { transition: none; }
+      .tabs a, .out, .actions a, .hint, .pitch, .parts p, #motion { transition: none; }
       #motion { display: none; } /* already still */
     }
     @media (max-aspect-ratio: 23/20) { /* tall screens: PC above the headline */
@@ -205,6 +230,21 @@
       .hint { left: auto; right: calc(var(--side) - 12px); bottom: 0; transform: none; }
       #gpu.ready ~ .hint { animation: go 500ms ease 5s forwards; } /* read by now, and out of the way */
     }
+    @media (max-aspect-ratio: 23/20), (max-height: 480px) { /* no room for every description: all the parts, and one description at a time */
+      .show::after { height: 330svh; }
+      .parts { grid-auto-flow: row; grid-template: 1fr 1fr 1.5fr 1fr 1fr 8em / 1fr 1fr; gap: 14px 24px; padding-bottom: 20px; }
+      .parts li { display: contents; }
+      .parts li:nth-child(-n+4) i { order: 0; }
+      .parts li[data-part="Case"] i { grid-column: 1 / -1; width: auto; aspect-ratio: auto; justify-self: stretch; }
+      .parts p, .parts li[data-part="Case"] p { grid-area: 6 / 1 / 7 / -1; max-width: 30em; margin: 0; font-size: 16px; text-align: left; }
+      .parts b { font-size: 20px; }
+      .parts li.in:not(.now) p { opacity: 0; }
+    }
+    @media (max-height: 480px) and (min-aspect-ratio: 23/20) { /* phones on their side: the description goes beside them */
+      .parts { top: 52px; grid-template: repeat(2, minmax(0, 1fr)) / 1fr 1fr 1.6fr 1fr 1fr 15em; padding-bottom: 12px; }
+      .parts li[data-part="Case"] i { grid-area: 1 / 3 / 3 / 4; }
+      .parts p, .parts li[data-part="Case"] p { grid-area: 1 / 6 / 3 / 7; align-self: center; }
+    }
     @keyframes go { to { opacity: 0; } }
     @media (max-width: 700px) and (max-aspect-ratio: 23/20) { /* phones: the links get their own row, and only that row stays */
       .bar { --tall: 100px; --gap: 0px; top: -56px; flex-wrap: wrap; }
@@ -212,6 +252,7 @@
       #theme { margin-left: auto; }
       .tabs { order: 1; flex: 0 0 calc(100% - 11px); justify-content: space-between; height: 44px; margin: 0; }
       .hero { --top: 104px; }
+      .parts { top: 44px; } /* only the links are left up there by then */
     }
     @media (max-width: 760px) and (min-aspect-ratio: 23/20) { .bar { --gap: 9px; } } /* small and sideways: one tight row */
     @media (max-width: 600px) and (min-aspect-ratio: 23/20) { .brand strong { position: absolute; clip-path: inset(50%); } } /* still read out loud */
@@ -283,6 +324,7 @@
     </button>
   </header>
   <main>
+    <div class="show">
     <div class="hero">
       <div class="pitch">
         <h1><b>Borrow</b> a Friend’s GPU</h1>
@@ -295,15 +337,27 @@
         </div>
         <p class="note">Free<span class="where"> on Mac, Windows and Linux</span>. <a href="#safety">Only lend to people you trust.</a></p>
       </div>
-      <canvas id="gpu" tabindex="0" role="img" aria-label="3D model of a gaming PC with an RTX 5090. Drag it, or use the arrow keys, to spin it."></canvas>
-      <img id="still" src="gaming-pc.webp?v=3" alt="Gaming PC with an RTX 5090">
-      <span class="hint" aria-hidden="true"><span class="drag">Drag to spin</span><span class="keys">Arrow keys to spin</span></span>
+      <canvas id="gpu" tabindex="0" role="img" aria-label="3D model of a gaming PC with an RTX 5090. Drag it, or use the arrow keys, to spin it, and scroll down to take it apart."></canvas>
+      <img id="still" src="gaming-pc.webp?v=4" alt="Gaming PC with an RTX 5090">
+      <span class="hint" aria-hidden="true"><span class="drag">Drag to spin, scroll to take it apart</span><span class="keys">Arrow keys to spin</span></span>
+      <ul class="parts" role="list" aria-label="What each part of the PC does">
+        <li data-part="Card"><i></i><p><b>Graphics card</b> Draws games, renders Blender scenes and runs AI. This is the part you borrow.</p></li>
+        <li data-part="Motherboard"><i></i><p><b>Motherboard</b> The main circuit board. Every other part plugs into it, and it passes data between them.</p></li>
+        <li data-part="Cooler"><i></i><p><b>Processor cooler</b> Sits on the processor, the chip that runs the computer, and moves its heat into the water.</p></li>
+        <li data-part="Memory"><i></i><p><b>Memory</b> Holds whatever the computer is working on right now. It’s wiped when the power goes off.</p></li>
+        <li data-part="Case"><i></i><p><b>Case</b> Holds everything in place and lets air flow through.</p></li>
+        <li data-part="Radiator"><i></i><p><b>Radiator</b> Hot water runs through its thin metal fins, and three fans blow the heat out of the top.</p></li>
+        <li data-part="Pump"><i></i><p><b>Pump and tank</b> Keeps the water moving: over the processor, through the radiator and back.</p></li>
+        <li data-part="Fans"><i></i><p><b>Fans</b> Pull cool air in from the room and push it over the hot parts.</p></li>
+        <li data-part="Power"><i></i><p><b>Power supply</b> Turns power from the wall into the lower voltages the parts run on.</p></li>
+      </ul>
       <button id="motion" class="tool" type="button" aria-label="Pause the animation">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path class="to-pause" d="M9 6v12M15 6v12"/>
           <path class="to-play" d="M8 5.5v13L18.5 12Z"/>
         </svg>
       </button>
+    </div>
     </div>
 
     <div class="rest">
@@ -432,6 +486,6 @@
     }
   </script>
   <script type="module" src="topography-bg.js?v=2"></script>
-  <script type="module" src="gpu.js?v=21"></script>
+  <script type="module" src="gpu.js?v=25"></script>
 </body>
 </html>
