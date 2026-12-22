@@ -33,7 +33,7 @@
       --side: clamp(20px, 5vw, 88px);
       --head: system-ui, "Segoe UI", Roboto, sans-serif;
       --text: "Avenir Next", Avenir, var(--head);
-      --title: clamp(28px, 1.3vw + 21px, 46px); --mid: 18px; --small: 14px; /* shared sizes, body text is 17px */
+      --title: clamp(28px, 1.3vw + 21px, 46px); --small: 14px; /* the other two sizes: 17px text and 22px subheadings */
     }
     html { background: var(--bg); }
     body { margin: 0; color: var(--ink); font: 400 17px/1.55 var(--text); }
@@ -113,7 +113,7 @@
     .hero h1 b.smoky { color: transparent; } /* shader-bg.js draws the word on this canvas, full of moving smoke */
     .hero h1 canvas { position: absolute; pointer-events: none; }
     .pitch p { width: 0; min-width: 100%; text-wrap: balance; } /* as wide as the headline or the buttons, never wider */
-    .promise { margin: 14px 0 24px; font: 400 var(--mid)/1.45 var(--text); }
+    .promise { margin: 14px 0 24px; }
     .note { margin: 16px 0 0; font: 400 var(--small)/1.5 var(--text); }
     .note a { color: inherit; text-underline-offset: 3px; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; }
@@ -152,10 +152,10 @@
     section:first-child { scroll-margin-top: -28px; } /* past the sheet's round corners */
     h2 {
       margin: 0 0 clamp(28px, 5vh, 48px); color: var(--soft);
-      font: 400 var(--mid)/1.45 var(--text); text-wrap: balance;
+      font: inherit; text-wrap: balance;
     }
     h2 b { display: block; margin-bottom: 4px; color: var(--ink); font: 700 var(--title)/1.15 var(--head); }
-    h3 { margin: 0 0 16px; font: 700 21px/1.3 var(--head); }
+    h3 { margin: 0 0 16px; font: 700 22px/1.3 var(--head); }
     .rest p { margin: 0; text-wrap: pretty; }
     .rest a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
     .rest a .out { margin-left: 5px; }
@@ -168,7 +168,7 @@
     .sign i { display: inline-block; width: 0.06em; height: 0.8em; margin-left: 0.06em; vertical-align: -0.08em; background: var(--green); } /* typing cursor */
     .sign.yes { color: var(--green-text); }
     .rows p { max-width: 34em; color: var(--soft); }
-    .rows strong { display: block; margin-bottom: 2px; color: var(--ink); font: 600 var(--mid)/1.4 var(--text); }
+    .rows strong { display: block; margin-bottom: 2px; color: var(--ink); font-weight: 600; }
     .setup { display: grid; padding-top: clamp(36px, 6vh, 56px); }
     .setup p { max-width: 36em; }
     .setup p + p { margin-top: 14px; }
@@ -190,7 +190,7 @@
     .ours > :last-child { border-radius: 0 12px 12px 0; box-shadow: 24px 0 var(--tint); }
 
     #safety { min-height: 60svh; } /* tall enough to light its tab on any screen */
-    .risk { max-width: 34em; font-size: var(--mid); line-height: 1.5; }
+    .risk { max-width: 34em; }
     #safety dl { margin-top: clamp(32px, 6vh, 56px); max-width: 1100px; }
     #safety dl > div { grid-template-columns: 14em 1fr; }
 
