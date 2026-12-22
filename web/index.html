@@ -43,7 +43,7 @@
     }
     html { background: var(--bg); }
     body { margin: 0; color: var(--ink); font: 400 17px/1.55 var(--text); }
-    ::selection { background: var(--ink); color: var(--bg); }
+    ::selection { background: var(--line); } /* soft gray, text keeps its color */
     #bg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; background: var(--ground); color: var(--contour); pointer-events: none; } /* topography-bg.js draws the lines */
     /* Fades the lines behind the headline. */
     body::after {
@@ -107,7 +107,7 @@
       font: 600 16px/1 var(--text);
       transition: opacity 160ms ease, transform 160ms ease;
     }
-    .actions a.main { background: var(--ink); color: var(--bg); box-shadow: none; }
+    .actions a.main { background: var(--ink); color: var(--bg); box-shadow: none; -webkit-user-select: none; user-select: none; }
     .actions a:active { transform: scale(0.97); }
     #gpu { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
     /* The PC's own space, which gpu.js copies. Facing forward, the PC uses the middle 84% of it, clear of the words and the tabs. */
