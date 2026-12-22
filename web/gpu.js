@@ -1,5 +1,5 @@
 // Gaming PC on the home page. It faces forward and stays put; drag, flick, or use the arrow keys to spin it, and it turns back to the front.
-// Scrolling down, or pinching out on a trackpad, takes it apart: the camera backs off and each part flies to its own space beside its description.
+// Scrolling down, zooming out, or clicking the words under it takes it apart: the camera backs off and each part flies to its own space beside its description.
 // The model is web/gaming-pc.glb.gz, made by models/gaming-pc/web.py from models/gaming-pc/gaming-pc.blend (1 unit = 100 mm).
 // Until the canvas is .ready the page shows a still picture of the PC, so any failure in here leaves that up.
 // The page's CSS says where the PC sits, by where it puts that picture, and where each part lands, by the empty <i> next to its description.
@@ -208,7 +208,7 @@ function follow(step, still) { // moves everything towards where the page is scr
 }
 addEventListener("scroll", () => wake(), { passive: true });
 
-// Pinching out on a trackpad scrolls through the same move, and pinching in goes back. A real zoom (Ctrl or Cmd with + and -, Ctrl with a mouse wheel, fingers on a touch screen) is left alone.
+// Pinching out on a trackpad scrolls through the same move, and pinching in goes back. A touch screen's own zoom is left alone.
 let ctrl = false, pinch = 1;
 for (const type of ["keydown", "keyup"]) addEventListener(type, (e) => { ctrl = e.ctrlKey; });
 addEventListener("blur", () => { ctrl = false; });
@@ -224,6 +224,19 @@ if (matchMedia("(pointer: fine)").matches) { // Safari reports a trackpad pinch 
   show.addEventListener("gesturestart", (e) => { pinch = 1; if (scrolled() > 0.001) e.preventDefault(); });
   show.addEventListener("gesturechange", (e) => { squeeze(e, (pinch - e.scale) * 1.6); pinch = e.scale; });
 }
+
+// The words under the PC open it in one go. So does the browser's own zoom out (Ctrl or Cmd with -, Ctrl with a mouse wheel), which still zooms the page too.
+const open = () => scrollBy({ top: (APART_OVER + 0.02 - scrolled()) * innerHeight, behavior: motion.matches ? "instant" : "smooth" });
+document.querySelector(".cue").addEventListener("click", open);
+const measureWindow = () => ({ w: innerWidth, h: innerHeight, outer: outerWidth, real: innerWidth * devicePixelRatio });
+let was = measureWindow();
+addEventListener("resize", () => {
+  const now = measureWindow(), wider = now.w / was.w, same = Math.abs(now.outer - was.outer) < 2 || Math.abs(now.real / was.real - 1) < 0.01;
+  // Zooming out makes the page wider and taller by the same share in a window that has not changed. Resizing it, or moving it to another monitor, does not.
+  const zoomedOut = same && wider > 1.03 && Math.abs(wider / (now.h / was.h) - 1) < 0.03;
+  was = now;
+  if (zoomedOut && parts.length && matchMedia("(pointer: fine)").matches && scrolled() > -0.01 && scrolled() < APART_OVER) open();
+});
 
 let sharpness = MAX_DPR, slow = 0;
 function resize() {

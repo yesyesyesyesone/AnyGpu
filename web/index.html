@@ -118,17 +118,24 @@
       object-fit: contain; pointer-events: none;
     }
     #gpu:not(.ready), #gpu.ready + #still { visibility: hidden; }
-    .hint {
-      position: absolute; grid-area: card; left: 50%; bottom: calc(var(--foot) - 5px); transform: translateX(-50%);
-      padding: 6px 12px; border-radius: 10px; font: 400 var(--small)/1.3 var(--text); white-space: nowrap;
-      text-shadow: var(--halo);
-      transition: opacity 400ms ease;
+    .hint { /* under the PC: how to open it, then how to spin it */
+      position: absolute; grid-area: card; left: 50%; bottom: calc(var(--foot) - 8px); transform: translateX(-50%);
+      display: grid; justify-items: center; gap: 2px; white-space: nowrap;
+      color: var(--soft); font: 400 var(--small)/1.3 var(--text); text-shadow: var(--halo);
     }
-    #gpu:not(.ready) ~ .hint, #gpu.spun ~ .hint { opacity: 0; }
-    #gpu:focus-visible { outline: none; } /* the ring goes around the hint, not the whole window */
-    #gpu:focus-visible ~ .hint { opacity: 1; outline: 2px solid var(--ink); animation: none; }
-    .hint .keys, #gpu:focus-visible ~ .hint .drag { display: none; }
-    #gpu:focus-visible ~ .hint .keys { display: inline; }
+    .cue {
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 0; background: none; pointer-events: auto; cursor: pointer;
+      color: var(--ink); font: 600 17px/1.3 var(--text); text-shadow: inherit; text-underline-offset: 4px; -webkit-tap-highlight-color: transparent;
+    }
+    .cue svg { flex: none; animation: nudge 1.6s ease-in-out infinite; }
+    :root[data-paused] .cue svg { animation: none; }
+    @keyframes nudge { 50% { transform: translateY(5px); } }
+    #gpu:not(.ready) ~ .hint { visibility: hidden; }
+    .drag { transition: opacity 400ms ease; }
+    #gpu.spun ~ .hint .drag { opacity: 0; }
+    #gpu:focus-visible { outline: none; } /* the ring goes around the words, not the whole window */
+    .keys, #gpu:focus-visible ~ .hint .drag { display: none; }
+    #gpu:focus-visible ~ .hint .keys { display: block; padding: 2px 10px; border-radius: 10px; outline: 2px solid var(--ink); color: var(--ink); }
     #motion { position: absolute; right: calc(var(--side) - 11px); bottom: calc(var(--foot) - 11px); }
     .pitch, .hint { transition: opacity 300ms ease, visibility 300ms; }
     .hero.apart .pitch, .hero.apart .hint { opacity: 0; visibility: hidden; }
@@ -213,11 +220,13 @@
       .tabs a:hover { color: var(--ink); }
       .actions a:hover { opacity: 0.86; }
       a:hover > .out { opacity: 1; transform: translate(1px, -1px); }
+      .cue:hover span { text-decoration: underline; }
       .tool:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
     }
     @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
     @media (prefers-reduced-motion: reduce) {
-      .tabs a, .out, .actions a, .hint, .pitch, .parts p, #motion { transition: none; }
+      .tabs a, .out, .actions a, .hint, .drag, .pitch, .parts p, #motion { transition: none; }
+      .cue svg { animation: none; }
       #motion { display: none; } /* already still */
     }
     @media (max-aspect-ratio: 23/20) { /* tall screens: PC above the headline */
@@ -226,9 +235,9 @@
       .pitch { position: relative; padding: 0 var(--side) var(--foot); }
       .pitch > :not(.actions) { text-shadow: var(--halo); } /* the words cross the whole screen here, past the faded corner */
       .hero h1 { font-size: clamp(34px, 9.4vw, 54px); }
-      #still { top: calc(var(--top) * 1.04 - 3%); height: calc(99% - var(--top) * 1.04); }
-      .hint { left: auto; right: calc(var(--side) - 12px); bottom: 0; transform: none; }
-      #gpu.ready ~ .hint { animation: go 500ms ease 5s forwards; } /* read by now, and out of the way */
+      #still { top: calc(var(--top) * 1.04 - 3%); height: calc(99% - var(--top) * 1.04 - 34px); } /* the 34px are for the words under it */
+      .hint { bottom: 6px; }
+      .drag { display: none; }
     }
     @media (max-aspect-ratio: 23/20), (max-height: 480px) { /* no room for every description: all the parts, and one description at a time */
       .show::after { height: 330svh; }
@@ -245,7 +254,6 @@
       .parts li[data-part="Case"] i { grid-area: 1 / 3 / 3 / 4; }
       .parts p, .parts li[data-part="Case"] p { grid-area: 1 / 6 / 3 / 7; align-self: center; }
     }
-    @keyframes go { to { opacity: 0; } }
     @media (max-width: 700px) and (max-aspect-ratio: 23/20) { /* phones: the links get their own row, and only that row stays */
       .bar { --tall: 100px; --gap: 0px; top: -56px; flex-wrap: wrap; }
       .brand, #theme { height: 56px; }
@@ -254,6 +262,7 @@
       .hero { --top: 104px; }
       .parts { top: 44px; } /* only the links are left up there by then */
     }
+    @media (max-width: 900px) and (min-aspect-ratio: 23/20) { .cue { font-size: 15px; } .cue svg { width: 12px; } } /* clear of the pause button */
     @media (max-width: 760px) and (min-aspect-ratio: 23/20) { .bar { --gap: 9px; } } /* small and sideways: one tight row */
     @media (max-width: 600px) and (min-aspect-ratio: 23/20) { .brand strong { position: absolute; clip-path: inset(50%); } } /* still read out loud */
     @media (max-height: 480px) and (min-aspect-ratio: 23/20) { /* phones on their side: fit the hero on one screen */
@@ -262,12 +271,13 @@
       .pitch { padding-top: 68px; }
       .hero h1 { font-size: clamp(28px, min(4.6vw, 8.6vh), 44px); }
       .promise { margin: 8px 0 12px; font-size: 16px; }
-      #still { height: 80%; } /* clear of the pause button */
+      #still { height: 72%; } /* clear of the words below it */
       .actions a { height: 44px; }
       .note { margin-top: 8px; }
       .note .where { display: none; }
-      .hint { left: 0; transform: none; }
-      #gpu:not(:focus-visible) ~ .hint { visibility: hidden; } /* it would land on the PC */
+      .hint { bottom: 8px; }
+      .cue { font-size: 15px; }
+      .drag { display: none; }
     }
     @media (max-width: 760px) {
       section { padding-top: 72px; scroll-margin-top: 28px; }
@@ -288,6 +298,7 @@
       .actions { gap: 10px; }
       .actions a { gap: 6px; padding: 0 clamp(10px, 7.4vw - 14px, 18px); font-size: 15px; }
     }
+    @media (pointer: coarse), (max-width: 900px) { .zoom { display: none; } } /* touch screens can't zoom out past the page, and narrow windows have no room for it */
     @media (max-width: 380px) { .tabs { font-size: 13px; } .tabs .out { display: none; } }
     @media (max-width: 359px) {
       .tabs a[target] { display: none; } /* GitHub is on the main button too */
@@ -339,7 +350,12 @@
       </div>
       <canvas id="gpu" tabindex="0" role="img" aria-label="3D model of a gaming PC with an RTX 5090. Drag it, or use the arrow keys, to spin it, and scroll down to take it apart."></canvas>
       <img id="still" src="gaming-pc.webp?v=4" alt="Gaming PC with an RTX 5090">
-      <span class="hint" aria-hidden="true"><span class="drag">Drag to spin, scroll to take it apart</span><span class="keys">Arrow keys to spin</span></span>
+      <div class="hint">
+        <button class="cue" type="button"><span>Scroll down<span class="zoom"> or zoom out</span> to see every part</span>
+          <svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1.5v12M1.8 8.6 7 13.8l5.2-5.2"/></svg>
+        </button>
+        <span class="drag" aria-hidden="true">Drag to spin</span><span class="keys" aria-hidden="true">Arrow keys to spin</span>
+      </div>
       <ul class="parts" role="list" aria-label="What each part of the PC does">
         <li data-part="Card"><i></i><p><b>Graphics card</b> Draws games, renders Blender scenes and runs AI. This is the part you borrow.</p></li>
         <li data-part="Motherboard"><i></i><p><b>Motherboard</b> The main circuit board. Every other part plugs into it, and it passes data between them.</p></li>
@@ -486,6 +502,6 @@
     }
   </script>
   <script type="module" src="topography-bg.js?v=2"></script>
-  <script type="module" src="gpu.js?v=25"></script>
+  <script type="module" src="gpu.js?v=26"></script>
 </body>
 </html>
