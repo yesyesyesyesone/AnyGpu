@@ -36,7 +36,7 @@
     :root {
       --soft: color-mix(in srgb, var(--ink) 70%, var(--bg)); /* secondary text */
       --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
-      --veil: color-mix(in srgb, var(--bg) 92%, transparent); /* over the map, so the lines just show through */
+      --halo: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 6px var(--bg), 0 0 6px var(--bg), 0 0 10px var(--bg), 0 0 10px var(--bg); /* keeps the lines off the letters, as on a map */
       --side: clamp(20px, 5vw, 88px);
       --head: system-ui, "Segoe UI", Roboto, sans-serif;
       --text: "Avenir Next", Avenir, var(--head);
@@ -120,7 +120,7 @@
     .hint {
       position: absolute; grid-area: card; left: 50%; bottom: calc(var(--foot) - 5px); transform: translateX(-50%);
       padding: 6px 12px; border-radius: 10px; font: 400 var(--small)/1.3 var(--text); white-space: nowrap;
-      text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 5px var(--bg), 0 0 5px var(--bg); /* keeps the lines off the letters, as on a map */
+      text-shadow: var(--halo);
       transition: opacity 400ms ease;
     }
     #gpu:not(.ready) ~ .hint, #gpu.spun ~ .hint { opacity: 0; }
@@ -131,15 +131,8 @@
     #motion { position: absolute; right: calc(var(--side) - 11px); bottom: calc(var(--foot) - 11px); }
     :root[data-paused] .to-pause, :root:not([data-paused]) .to-play { display: none; }
 
-    /* ---- the page below: the lines fade out on the way down from the hero, then just show through */
-    .rest { position: relative; } /* no z-index, so the fade stays behind the hero's words and PC */
-    .rest::before { --fade: 32vh; content: ""; inset: -20vh 0 0; }
-    .rest::before, .pitch::before { /* comes in slowly and lands slowly over --fade, so no edge shows */
-      position: absolute; z-index: -1; pointer-events: none;
-      background: linear-gradient(transparent, color-mix(in srgb, var(--veil) 10%, transparent) calc(var(--fade) * 0.2),
-        color-mix(in srgb, var(--veil) 35%, transparent) calc(var(--fade) * 0.4), color-mix(in srgb, var(--veil) 65%, transparent) calc(var(--fade) * 0.6),
-        color-mix(in srgb, var(--veil) 90%, transparent) calc(var(--fade) * 0.8), var(--veil) var(--fade));
-    }
+    /* ---- the page below, on the same moving map as the hero */
+    .rest { text-shadow: var(--halo); }
     section { padding: clamp(104px, 13vh, 128px) var(--side) clamp(20px, 4vh, 44px); }
     h2 {
       margin: 0 0 clamp(28px, 5vh, 48px); color: var(--soft);
@@ -175,7 +168,7 @@
     tbody th { font-weight: 600; white-space: nowrap; }
     td { color: var(--soft); }
     .ours { --tint: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
-    .ours > * { border-color: transparent; background: var(--tint); color: var(--ink); }
+    .ours > * { border-color: transparent; background: var(--tint); color: var(--ink); text-shadow: none; }
     .ours > :first-child { border-radius: 12px 0 0 12px; box-shadow: -24px 0 var(--tint); }
     .ours > :last-child { border-radius: 0 12px 12px 0; box-shadow: 24px 0 var(--tint); }
 
@@ -206,8 +199,7 @@
       .hero { --top: 64px; grid-template: "card" minmax(calc(var(--top) + 108px), 1fr) "pitch" auto / 100%; }
       .hero { --foot: clamp(24px, 5vh, 56px); }
       .pitch { position: relative; padding: 0 var(--side) var(--foot); }
-      .pitch::before { --fade: 120px; content: ""; inset: -120px 0 0; } /* the words cross the whole screen here, so fade the lines behind all of them */
-      .rest::before { top: 0; background: var(--veil); } /* carries on where that one ends */
+      .pitch > :not(.actions) { text-shadow: var(--halo); } /* the words cross the whole screen here, past the faded corner */
       .hero h1 { font-size: clamp(34px, 9.4vw, 54px); }
       #still { top: calc(var(--top) * 1.04 - 3%); height: calc(99% - var(--top) * 1.04); }
       .hint { left: auto; right: calc(var(--side) - 12px); bottom: 0; transform: none; }
@@ -439,7 +431,7 @@
       for (const part of document.querySelectorAll("section")) spy.observe(part);
     }
   </script>
-  <script type="module" src="topography-bg.js?v=1"></script>
+  <script type="module" src="topography-bg.js?v=2"></script>
   <script type="module" src="gpu.js?v=21"></script>
 </body>
 </html>

@@ -62,7 +62,7 @@ const canvas = document.getElementById("bg"), root = document.documentElement;
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const resting = () => motion.matches || "paused" in root.dataset; // less motion asked for, here or in the system settings
 const gl = canvas.getContext("webgl", { antialias: false, depth: false });
-let at = null, frame = 0, last = 0, time = 0, age = resting() ? RISE : 0, onScreen = true, ripples = [];
+let at = null, frame = 0, last = 0, time = 0, age = resting() ? RISE : 0, ripples = [];
 
 const spring = (stiffness, damping, value) => ({ stiffness, damping, value, goal: value, speed: 0 });
 const hill = { x: spring(120, 20, innerWidth / 2), y: spring(120, 20, innerHeight / 2), up: spring(80, 18, 0) };
@@ -147,7 +147,7 @@ function packed() {
 
 function tick(now) {
   frame = 0;
-  const running = onScreen && !resting() && !document.hidden;
+  const running = !resting() && !document.hidden;
   draw(running && last ? Math.min((now - last) / 1000, MAX_STEP) : 0);
   last = running ? now : 0;
   if (running) wake();
@@ -160,7 +160,6 @@ if (at) { // without WebGL the page keeps its plain background
   canvas.addEventListener("webglcontextrestored", () => { at = build(); wake(); });
   new ResizeObserver(wake).observe(canvas);
   new MutationObserver(wake).observe(root, { attributeFilter: ["data-theme", "data-paused"] });
-  new IntersectionObserver((seen) => { onScreen = seen.at(-1).isIntersecting; wake(); }).observe(document.querySelector(".hero"));
   motion.addEventListener("change", wake);
   document.addEventListener("visibilitychange", wake);
   const follow = (e) => {
