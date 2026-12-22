@@ -11,11 +11,11 @@
   <!-- Link previews only work with full addresses. Change both if the site moves. -->
   <meta property="og:url" content="https://yesyesyesyesone.github.io/AnyGpu/">
   <meta property="og:image" content="https://yesyesyesyesone.github.io/AnyGpu/share.jpg">
-  <meta property="og:image:alt" content="The words Borrow a Friend’s GPU beside an RTX 5090 graphics card.">
+  <meta property="og:image:alt" content="The words Borrow a Friend’s GPU beside a gaming PC with an RTX 5090.">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="favicon.ico" sizes="32x32">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="favicon.ico?v=2" sizes="32x32">
+  <link rel="icon" href="icon.svg?v=2" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
   <script>
     // Before first paint: the saved choices, else the computer's own light/dark setting.
     let saved, still;
@@ -25,8 +25,14 @@
     if (still) document.documentElement.dataset.paused = "";
   </script>
   <style>
-    :root { --bg: #FFFFFF; --ink: #0B0B0B; --green: #5FA000; --green-text: #4A8200; color-scheme: light; }
-    :root[data-theme="dark"] { --bg: #0B0B0B; --ink: #FFFFFF; --green: #76B900; --green-text: #76B900; color-scheme: dark; }
+    :root {
+      --bg: #FAFAFA; --ink: #0A0A0A; color-scheme: light;
+      --ground: radial-gradient(ellipse at center, #FAFAFA 0%, #F0F0F0 100%); --contour: #737373; /* the map behind the page */
+    }
+    :root[data-theme="dark"] {
+      --bg: #0A0A0A; --ink: #FAFAFA; color-scheme: dark;
+      --ground: radial-gradient(ellipse at center, #171717 0%, #000000 100%); --contour: #A3A3A3;
+    }
     :root {
       --soft: color-mix(in srgb, var(--ink) 70%, var(--bg)); /* secondary text */
       --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
@@ -37,71 +43,50 @@
     }
     html { background: var(--bg); }
     body { margin: 0; color: var(--ink); font: 400 17px/1.55 var(--text); }
-    ::selection { background: var(--green); color: #0B0B0B; }
-    #bg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-    /* Holds the smoke back behind the headline. */
+    ::selection { background: var(--ink); color: var(--bg); }
+    #bg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; background: var(--ground); color: var(--contour); pointer-events: none; } /* topography-bg.js draws the lines */
+    /* Fades the lines behind the headline. */
     body::after {
       content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
-      background: radial-gradient(ellipse 60vw 75vh at 10% 85%, color-mix(in srgb, var(--bg) 88%, transparent) 30%, transparent);
+      background: radial-gradient(ellipse 60vw 75vh at 10% 85%, color-mix(in srgb, var(--bg) 88%, transparent) 40%, transparent);
     }
 
-    /* ---- header: the logo and theme button scroll away with the hero, the tabs stay */
-    .brand {
-      position: absolute; top: 20px; left: 20px; z-index: 2;
-      display: flex; align-items: center; gap: 10px;
-      text-decoration: none;
+    /* ---- header: a flat bar that stays at the top. It takes up no room, so the hero starts behind it. */
+    .bar {
+      --tall: 64px; --gap: 14px; /* its height, and the space on each side of a link */
+      position: sticky; top: 0; z-index: 2; display: flex; height: var(--tall); margin-bottom: calc(0px - var(--tall));
+      padding: 0 calc(var(--side) - 11px) 0 var(--side); /* the button's icon, not its edge, lines up with the page */
+      background: var(--bg); box-shadow: 0 1px var(--line);
     }
-    .brand img { display: block; width: 60px; height: auto; }
+    .brand { flex: none; display: flex; align-items: center; gap: 10px; text-decoration: none; }
+    .brand img { display: block; width: 46px; height: auto; }
     :root[data-theme="light"] .on-dark, :root[data-theme="dark"] .on-light { display: none; }
-    .brand span { color: var(--green-text); }
-    .brand strong {
-      margin: 0;
-      color: var(--ink);
-      font: 700 25px/1 var(--head);
-      transform: translateY(-2px); /* center the capitals on the card, not the bracket */
-    }
-    /* Dark glass in both themes, so the text on it is always white. */
-    .tabs {
-      --at: 16px; --tall: 40px; /* how far down it starts, and its height */
-      position: sticky; top: min(var(--at), 16px); z-index: 2;
-      box-sizing: border-box; display: flex; width: fit-content; height: var(--tall); max-width: calc(100vw - 24px);
-      margin: var(--at) auto calc(0px - var(--at) - var(--tall)); padding: 0 3px; /* takes up no room, so the hero starts at the top */
-      overflow-x: auto; scrollbar-width: none;
-      border: 1px solid rgb(255 255 255 / 0.14); border-radius: 999px;
-      background: rgb(11 11 11 / 0.82);
-      -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
-      box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.55);
-      font: 500 var(--small)/1 var(--text);
-    }
-    :root[data-theme="dark"] .tabs { background: rgb(20 20 20 / 0.7); }
+    .brand strong { font: 700 20px/1 var(--head); color: var(--ink); }
+    .tabs { display: flex; min-width: 0; margin-left: auto; overflow-x: auto; scrollbar-width: none; font: 500 var(--small)/1 var(--text); }
     .tabs::-webkit-scrollbar { display: none; }
     .tabs a {
-      position: relative; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 14px;
-      color: rgb(255 255 255 / 0.72); text-decoration: none; white-space: nowrap;
+      position: relative; flex: none; display: flex; align-items: center; gap: 5px; padding: 0 var(--gap);
+      color: var(--soft); text-decoration: none; white-space: nowrap;
       -webkit-tap-highlight-color: transparent; transition: color 160ms ease;
     }
-    .tabs a[aria-current], .tabs a:active { color: #FFFFFF; }
-    .tabs a:focus-visible { color: #FFFFFF; outline-color: #FFFFFF; outline-offset: -5px; border-radius: 999px; }
-    #tab-pill {
-      position: absolute; top: 3px; bottom: 3px; left: 0; box-sizing: border-box;
-      border: 1px solid rgb(118 185 0 / 0.75); border-radius: 999px; background: rgb(118 185 0 / 0.26);
-      transition: left 260ms cubic-bezier(0.32, 0.72, 0, 1), width 260ms cubic-bezier(0.32, 0.72, 0, 1);
-    }
+    .tabs a[aria-current], .tabs a:active { color: var(--ink); }
+    .tabs a[aria-current]::after { content: ""; position: absolute; inset: auto var(--gap) 0; border-bottom: 2px solid var(--ink); }
+    .tabs a:focus-visible { outline-offset: -4px; }
     .tool {
       display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
       border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer;
     }
     .tool[hidden] { display: none; }
-    #theme { position: absolute; top: 14px; right: 16px; z-index: 2; }
+    #theme { flex: none; align-self: center; margin-left: 6px; }
     .out { flex: none; opacity: 0.7; transition: transform 160ms ease, opacity 160ms ease; } /* the "opens elsewhere" arrow */
     :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 10px; }
 
-    /* ---- hero: the words bottom left, the card in the space that is left */
+    /* ---- hero: the words bottom left, the PC in the space that is left */
     .hero {
       --foot: clamp(24px, 7vh, 72px); /* the note, the hint and the pause button all sit this far up */
       position: relative; isolation: isolate; min-height: 100svh;
       display: grid; grid-template: "pitch card" 1fr / auto minmax(0, 1fr);
-      pointer-events: none; /* the card behind can still be grabbed */
+      pointer-events: none; /* the PC behind can still be grabbed */
     }
     .pitch { grid-area: pitch; align-self: end; padding: 84px 0 var(--foot) var(--side); }
     .pitch > *, #gpu, .hero .tool { pointer-events: auto; }
@@ -109,9 +94,7 @@
       margin: 0;
       font: 700 clamp(36px, min(4vw, 7.4vh), 68px)/1.12 var(--head);
     }
-    .hero h1 b { position: relative; display: block; width: fit-content; color: var(--green-text); font-weight: inherit; }
-    .hero h1 b.smoky { color: transparent; } /* shader-bg.js draws the word on this canvas, full of moving smoke */
-    .hero h1 canvas { position: absolute; pointer-events: none; }
+    .hero h1 b { display: block; width: fit-content; font-weight: inherit; }
     .pitch p { width: 0; min-width: 100%; text-wrap: balance; } /* as wide as the headline or the buttons, never wider */
     .promise { margin: 14px 0 24px; }
     .note { margin: 16px 0 0; font: 400 var(--small)/1.5 var(--text); }
@@ -124,18 +107,19 @@
       font: 600 16px/1 var(--text);
       transition: opacity 160ms ease, transform 160ms ease;
     }
-    .actions a.main { background: var(--green); color: #0B0B0B; box-shadow: none; }
+    .actions a.main { background: var(--ink); color: var(--bg); box-shadow: none; }
     .actions a:active { transform: scale(0.97); }
     #gpu { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
-    /* The card's own space, which gpu.js copies. A full turn uses the middle 84% of it, so the card can't touch the words or the tabs. */
+    /* The PC's own space, which gpu.js copies. Facing forward, the PC uses the middle 84% of it, clear of the words and the tabs. */
     #still {
-      position: absolute; grid-area: card; z-index: -1; left: 0; top: max(0px, 72px - 11.8%); width: 100%; height: 88%;
+      position: absolute; grid-area: card; z-index: -1; left: 0; top: max(0px, 78px - 3.5%); width: 100%; height: 82%;
       object-fit: contain; pointer-events: none;
     }
     #gpu:not(.ready), #gpu.ready + #still { visibility: hidden; }
     .hint {
       position: absolute; grid-area: card; left: 50%; bottom: calc(var(--foot) - 5px); transform: translateX(-50%);
       padding: 6px 12px; border-radius: 10px; font: 400 var(--small)/1.3 var(--text); white-space: nowrap;
+      text-shadow: 0 0 3px var(--bg), 0 0 3px var(--bg), 0 0 5px var(--bg), 0 0 5px var(--bg); /* keeps the lines off the letters, as on a map */
       transition: opacity 400ms ease;
     }
     #gpu:not(.ready) ~ .hint, #gpu.spun ~ .hint { opacity: 0; }
@@ -143,13 +127,12 @@
     #gpu:focus-visible ~ .hint { opacity: 1; outline: 2px solid var(--ink); animation: none; }
     .hint .keys, #gpu:focus-visible ~ .hint .drag { display: none; }
     #gpu:focus-visible ~ .hint .keys { display: inline; }
-    #motion { position: absolute; right: 16px; bottom: calc(var(--foot) - 11px); }
+    #motion { position: absolute; right: calc(var(--side) - 11px); bottom: calc(var(--foot) - 11px); }
     :root[data-paused] .to-pause, :root:not([data-paused]) .to-play { display: none; }
 
-    /* ---- the page below, a sheet that slides up over the smoke */
-    .rest { position: relative; z-index: 1; border-radius: 28px 28px 0 0; background: var(--bg); }
+    /* ---- the page below, a sheet with the lines just showing through */
+    .rest { position: relative; z-index: 1; border-radius: 28px 28px 0 0; background: color-mix(in srgb, var(--bg) 92%, transparent); }
     section { padding: clamp(104px, 13vh, 128px) var(--side) clamp(20px, 4vh, 44px); }
-    section:first-child { scroll-margin-top: -28px; } /* past the sheet's round corners */
     h2 {
       margin: 0 0 clamp(28px, 5vh, 48px); color: var(--soft);
       font: inherit; text-wrap: balance;
@@ -165,8 +148,7 @@
     .rows > li, .setup { grid-template-columns: 5fr 7fr; column-gap: clamp(24px, 4vw, 72px); }
     .rows > li { align-items: center; padding: clamp(20px, 3.4vh, 34px) 0; }
     .sign { font: 700 var(--title)/1.15 var(--head); white-space: nowrap; }
-    .sign i { display: inline-block; width: 0.06em; height: 0.8em; margin-left: 0.06em; vertical-align: -0.08em; background: var(--green); } /* typing cursor */
-    .sign.yes { color: var(--green-text); }
+    .sign i { display: inline-block; width: 0.06em; height: 0.8em; margin-left: 0.06em; vertical-align: -0.08em; background: var(--ink); } /* typing cursor */
     .rows p { max-width: 34em; color: var(--soft); }
     .rows strong { display: block; margin-bottom: 2px; color: var(--ink); font-weight: 600; }
     .setup { display: grid; padding-top: clamp(36px, 6vh, 56px); }
@@ -184,7 +166,7 @@
     thead th { padding-top: 0; border: 0; color: var(--soft); font-size: var(--small); }
     tbody th { font-weight: 600; white-space: nowrap; }
     td { color: var(--soft); }
-    .ours { --tint: color-mix(in srgb, var(--green) 14%, var(--bg)); }
+    .ours { --tint: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
     .ours > * { border-color: transparent; background: var(--tint); color: var(--ink); }
     .ours > :first-child { border-radius: 12px 0 0 12px; box-shadow: -24px 0 var(--tint); }
     .ours > :last-child { border-radius: 0 12px 12px 0; box-shadow: 24px 0 var(--tint); }
@@ -202,48 +184,41 @@
     footer span { flex: 1 1 26em; }
 
     @media (hover: hover) and (pointer: fine) {
-      .tabs a:hover { color: #FFFFFF; }
+      .tabs a:hover { color: var(--ink); }
       .actions a:hover { opacity: 0.86; }
       a:hover > .out { opacity: 1; transform: translate(1px, -1px); }
       .tool:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
     }
     @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
     @media (prefers-reduced-motion: reduce) {
-      #tab-pill, .out, .actions a, .hint { transition: none; }
+      .tabs a, .out, .actions a, .hint { transition: none; }
       #motion { display: none; } /* already still */
     }
-    @media (max-width: 900px) { .tabs { transform: translateX(70px); } } /* middle of the gap between logo and toggle */
-    @media (pointer: coarse) { .tabs { --at: 12px; --tall: 48px; } } /* fingers need more room */
-    @media (max-aspect-ratio: 23/20) { /* tall screens: card above the headline */
+    @media (max-aspect-ratio: 23/20) { /* tall screens: PC above the headline */
       .hero { --top: 64px; grid-template: "card" minmax(calc(var(--top) + 108px), 1fr) "pitch" auto / 100%; }
       .hero { --foot: clamp(24px, 5vh, 56px); }
       .pitch { position: relative; padding: 0 var(--side) var(--foot); }
-      .pitch::before { /* the words cross the whole screen here, so hold the smoke back behind all of them */
+      .pitch::before { /* the words cross the whole screen here, so fade the lines behind all of them */
         content: ""; position: absolute; inset: -96px 0 -28px; z-index: -1; pointer-events: none;
-        background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 45%, transparent) 72px);
+        background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 85%, transparent) 72px);
       }
       .hero h1 { font-size: clamp(34px, 9.4vw, 54px); }
-      #still { top: calc(var(--top) * 1.1 - 10%); height: calc(112% - var(--top) * 1.12); }
+      #still { top: calc(var(--top) * 1.04 - 3%); height: calc(99% - var(--top) * 1.04); }
       .hint { left: auto; right: calc(var(--side) - 12px); bottom: 0; transform: none; }
-      #gpu.ready ~ .hint { animation: go 500ms ease 5s forwards; } /* gone before the card swings round to here */
+      #gpu.ready ~ .hint { animation: go 500ms ease 5s forwards; } /* read by now, and out of the way */
     }
     @keyframes go { to { opacity: 0; } }
-    @media (max-width: 900px) and (max-aspect-ratio: 23/20) { /* no gap left for the tabs: their own row */
-      .tabs { --at: 68px; --tall: 48px; transform: none; }
-      .hero { --top: 120px; }
+    @media (max-width: 700px) and (max-aspect-ratio: 23/20) { /* phones: the links get their own row, and only that row stays */
+      .bar { --tall: 100px; --gap: 0px; top: -56px; flex-wrap: wrap; }
+      .brand, #theme { height: 56px; }
+      #theme { margin-left: auto; }
+      .tabs { order: 1; flex: 0 0 calc(100% - 11px); justify-content: space-between; height: 44px; margin: 0; }
+      .hero { --top: 104px; }
     }
-    @media (max-width: 760px) and (min-aspect-ratio: 23/20) { /* small and sideways: one tight row */
-      .tabs { transform: translateX(62px); font-size: 13px; }
-      .tabs a { padding: 0 8px; gap: 3px; }
-      .brand { gap: 8px; }
-      .brand img { width: 52px; }
-      .brand strong { font-size: 22px; }
-    }
-    @media (max-width: 600px) and (min-aspect-ratio: 23/20) {
-      .tabs { transform: translateX(6px); }
-      .brand strong { position: absolute; clip-path: inset(50%); } /* still read out loud */
-    }
+    @media (max-width: 760px) and (min-aspect-ratio: 23/20) { .bar { --gap: 9px; } } /* small and sideways: one tight row */
+    @media (max-width: 600px) and (min-aspect-ratio: 23/20) { .brand strong { position: absolute; clip-path: inset(50%); } } /* still read out loud */
     @media (max-height: 480px) and (min-aspect-ratio: 23/20) { /* phones on their side: fit the hero on one screen */
+      .bar { --tall: 52px; }
       .hero { --foot: 20px; }
       .pitch { padding-top: 68px; }
       .hero h1 { font-size: clamp(28px, min(4.6vw, 8.6vh), 44px); }
@@ -253,10 +228,11 @@
       .note { margin-top: 8px; }
       .note .where { display: none; }
       .hint { left: 0; transform: none; }
+      #gpu:not(:focus-visible) ~ .hint { visibility: hidden; } /* it would land on the PC */
     }
     @media (max-width: 760px) {
       section { padding-top: 72px; scroll-margin-top: 28px; }
-      section:first-child { padding-top: 128px; }
+      section:first-child { padding-top: 128px; scroll-margin-top: -28px; } /* past the sheet's round corners */
       .rows > li, .setup, .two, dl > div, #safety dl > div { grid-template-columns: 100%; }
       .rows > li { row-gap: 10px; }
       /* The table becomes a list: one block per tool, with the column names in front. */
@@ -273,14 +249,8 @@
       .note .where { display: none; }
       .actions { gap: 10px; }
       .actions a { gap: 6px; padding: 0 clamp(10px, 7.4vw - 14px, 18px); font-size: 15px; }
-      .brand { gap: 8px; }
-      .brand img { width: 52px; }
-      .brand strong { font-size: 22px; }
-      .tabs { font-size: 13px; }
-      .tabs a { padding: 0 clamp(5px, 10vw - 31px, 8px); gap: 3px; } /* all five fit down to 360px wide */
-      #theme { top: 12px; right: 12px; }
-      #motion { right: 12px; }
     }
+    @media (max-width: 380px) { .tabs { font-size: 13px; } .tabs .out { display: none; } }
     @media (max-width: 359px) {
       .tabs a[target] { display: none; } /* GitHub is on the main button too */
       .actions a { font-size: 14px; }
@@ -293,27 +263,28 @@
 </head>
 <body>
   <canvas id="bg" aria-hidden="true"></canvas>
-  <a class="brand" href="./">
-    <img class="on-light" src="logo.svg?v=12" alt="">
-    <img class="on-dark" src="logo-dark.svg?v=1" alt="">
-    <strong>Any<span>GPU</span></strong>
-  </a>
-  <nav class="tabs" aria-label="Main">
-    <span id="tab-pill" aria-hidden="true" hidden></span>
-    <a href="#how-it-works">How It Works</a>
-    <a href="#features">Features</a>
-    <a href="#compare">Compare</a>
-    <a href="#safety">Safety</a>
-    <a href="https://github.com/yesyesyesyesone/AnyGpu" target="_blank" rel="noopener" aria-label="GitHub (opens in a new tab)">GitHub
-      <svg class="out" width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg>
+  <header class="bar">
+    <a class="brand" href="./">
+      <img class="on-light" src="logo-mono.svg" alt="">
+      <img class="on-dark" src="logo-mono-dark.svg" alt="">
+      <strong>AnyGPU</strong>
     </a>
-  </nav>
-  <button id="theme" class="tool" type="button" aria-label="Switch between light and dark">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <path class="on-light" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>
-      <path class="on-dark" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
-    </svg>
-  </button>
+    <nav class="tabs" aria-label="Main">
+      <a href="#how-it-works">How It Works</a>
+      <a href="#features">Features</a>
+      <a href="#compare">Compare</a>
+      <a href="#safety">Safety</a>
+      <a href="https://github.com/yesyesyesyesone/AnyGpu" target="_blank" rel="noopener" aria-label="GitHub (opens in a new tab)">GitHub
+        <svg class="out" width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg>
+      </a>
+    </nav>
+    <button id="theme" class="tool" type="button" aria-label="Switch between light and dark">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="on-light" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>
+        <path class="on-dark" d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+      </svg>
+    </button>
+  </header>
   <main>
     <div class="hero">
       <div class="pitch">
@@ -327,10 +298,10 @@
         </div>
         <p class="note">Free<span class="where"> on Mac, Windows and Linux</span>. <a href="#safety">Only lend to people you trust.</a></p>
       </div>
-      <canvas id="gpu" tabindex="0" role="img" aria-label="3D model of an RTX 5090 graphics card. Drag it, or use the arrow keys, to spin it."></canvas>
-      <img id="still" src="rtx-5090.webp?v=1" alt="RTX 5090 graphics card">
+      <canvas id="gpu" tabindex="0" role="img" aria-label="3D model of a gaming PC with an RTX 5090. Drag it, or use the arrow keys, to spin it."></canvas>
+      <img id="still" src="gaming-pc.webp?v=3" alt="Gaming PC with an RTX 5090">
       <span class="hint" aria-hidden="true"><span class="drag">Drag to spin</span><span class="keys">Arrow keys to spin</span></span>
-      <button id="motion" class="tool" type="button" aria-label="Pause the animation" hidden>
+      <button id="motion" class="tool" type="button" aria-label="Pause the animation">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path class="to-pause" d="M9 6v12M15 6v12"/>
           <path class="to-play" d="M8 5.5v13L18.5 12Z"/>
@@ -351,7 +322,7 @@
             <p><strong>You type it in.</strong> Three wrong guesses lock you out for five minutes.</p>
           </li>
           <li>
-            <span class="sign yes" aria-hidden="true">Allow</span>
+            <span class="sign" aria-hidden="true">Allow</span>
             <p><strong>Your friend clicks Allow.</strong> Your job runs on their GPU, and the results come back to you.</p>
           </li>
         </ol>
@@ -439,7 +410,7 @@
         keep("theme", root.dataset.theme);
         label();
       });
-      motion.addEventListener("click", () => { // gpu.js and shader-bg.js watch for data-paused
+      motion.addEventListener("click", () => { // gpu.js and topography-bg.js watch for data-paused
         keep("motion", root.toggleAttribute("data-paused") ? "paused" : "playing");
         label();
       });
@@ -447,34 +418,23 @@
     }
   </script>
   <script>
-    // The part of the page on screen picks the lit tab, so links, scrolling, Back and reload all agree. The hero has none.
-    // GitHub opens elsewhere, so it never lights up.
+    // The part of the page on screen picks the underlined link, so links, scrolling, Back and reload all agree. The hero has none.
+    // GitHub opens elsewhere, so it never gets the line.
     {
-      const nav = document.querySelector(".tabs"), pill = document.getElementById("tab-pill");
-      const tabs = [...nav.querySelectorAll('a[href^="#"]')], showing = new Set();
+      const tabs = [...document.querySelectorAll('.tabs a[href^="#"]')], showing = new Set();
       let lit = null;
-      const place = (slide) => {
-        pill.hidden = !lit;
-        if (!lit) return;
-        pill.style.transition = slide ? "" : "none";
-        pill.style.left = `${lit.offsetLeft}px`;
-        pill.style.width = `${lit.offsetWidth}px`;
-      };
       const spy = new IntersectionObserver((changes) => {
         for (const { target, isIntersecting } of changes) showing[isIntersecting ? "add" : "delete"](target.id);
         const next = tabs.find((tab) => tab.hash === `#${[...showing].at(-1)}`) ?? null;
         if (next === lit) return;
-        const slide = !!lit;
         lit?.removeAttribute("aria-current");
         lit = next;
         lit?.setAttribute("aria-current", "true");
-        place(slide);
       }, { rootMargin: "-45% 0px -55%" }); // a line just above the middle of the screen
       for (const part of document.querySelectorAll("section")) spy.observe(part);
-      new ResizeObserver(() => place(false)).observe(tabs[0], { box: "border-box" }); // tab widths change with the screen size
     }
   </script>
-  <script type="module" src="shader-bg.js?v=6"></script>
-  <script type="module" src="gpu.js?v=12"></script>
+  <script type="module" src="topography-bg.js?v=1"></script>
+  <script type="module" src="gpu.js?v=21"></script>
 </body>
 </html>
