@@ -71,7 +71,7 @@ function resize() {
 
 // ---- turning the card
 const spin = { x: 0, y: 0 };                 // radians per second
-const drag = { id: null, x: 0, y: 0, at: 0 };
+const drag = { id: null, x: 0, y: 0, at: 0, live: false };
 const step3 = new THREE.Quaternion(), upright = new THREE.Quaternion();
 let idle = 0, turning = false, yaw = REST.yaw, way = 1, drift = 1, clock = 0, fans = [], grip = null;
 
@@ -96,11 +96,10 @@ function onCard(e) {
 }
 canvas.addEventListener("pointerdown", (e) => {
   if (drag.id !== null || e.button !== 0 || !onCard(e)) return;
-  Object.assign(drag, { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp });
+  Object.assign(drag, { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, live: e.pointerType !== "touch" });
   Object.assign(spin, { x: 0, y: 0 });
   canvas.setPointerCapture(e.pointerId);
   canvas.style.cursor = "grabbing";
-  canvas.classList.add("spun"); // the hint has done its job
   wake();
 });
 canvas.addEventListener("pointermove", (e) => {
@@ -108,7 +107,11 @@ canvas.addEventListener("pointermove", (e) => {
     if (drag.id === null) canvas.style.cursor = onCard(e) ? "grab" : "";
     return;
   }
-  const x = (e.clientY - drag.y) * perPixel(), y = (e.clientX - drag.x) * perPixel();
+  const across = e.clientX - drag.x, down = e.clientY - drag.y;
+  drag.live ||= Math.abs(across) > Math.abs(down); // a thumb going up or down is scrolling the page, not turning the card
+  if (!drag.live) return;
+  canvas.classList.add("spun"); // the hint has done its job
+  const x = down * perPixel(), y = across * perPixel();
   const dt = Math.max(1, e.timeStamp - drag.at) / 1000, mix = 1 - Math.exp(-dt * 25);
   spin.x += (x / dt - spin.x) * mix;
   spin.y += (y / dt - spin.y) * mix;
