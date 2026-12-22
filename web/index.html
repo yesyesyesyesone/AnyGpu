@@ -8,8 +8,9 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="AnyGPU: borrow a friend’s GPU">
   <meta property="og:description" content="Run AI models and Blender renders on a friend’s computer with a 6-digit code.">
-  <!-- Once the site is online, put its full https:// address in front of share.jpg. Most apps ignore a short one. -->
-  <meta property="og:image" content="share.jpg">
+  <!-- Link previews only work with full addresses. Change both if the site moves. -->
+  <meta property="og:url" content="https://yesyesyesyesone.github.io/AnyGpu/">
+  <meta property="og:image" content="https://yesyesyesyesone.github.io/AnyGpu/share.jpg">
   <meta property="og:image:alt" content="The words Borrow a Friend’s GPU beside an RTX 5090 graphics card.">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.ico" sizes="32x32">
@@ -171,6 +172,7 @@
     .setup { display: grid; padding-top: clamp(36px, 6vh, 56px); }
     .setup p { max-width: 36em; }
     .setup p + p { margin-top: 14px; }
+    .setup code { font: 600 0.92em ui-monospace, Menlo, Consolas, monospace; }
 
     .two { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(32px, 6vw, 112px); row-gap: 56px; }
     dl > div { grid-template-columns: 9.5em 1fr; gap: 2px 24px; padding: 16px 0; }
@@ -277,8 +279,12 @@
       #motion { right: 12px; }
     }
     @media (max-width: 359px) {
-      .tabs a[target] { display: none; } /* GitLab is on the main button too */
+      .tabs a[target] { display: none; } /* GitHub is on the main button too */
       .actions a { font-size: 14px; }
+    }
+    @media (max-width: 340px), (max-width: 600px) and (max-height: 340px) { /* smallest phones: both buttons on one row */
+      .actions { gap: 8px; }
+      .actions a { padding: 0 10px; }
     }
   </style>
 </head>
@@ -295,7 +301,7 @@
     <a href="#features">Features</a>
     <a href="#compare">Compare</a>
     <a href="#safety">Safety</a>
-    <a href="https://gitlab.com/jmm120915/anygpu" target="_blank" rel="noopener" aria-label="GitLab (opens in a new tab)">GitLab
+    <a href="https://github.com/yesyesyesyesone/AnyGpu" target="_blank" rel="noopener" aria-label="GitHub (opens in a new tab)">GitHub
       <svg class="out" width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg>
     </a>
   </nav>
@@ -311,7 +317,7 @@
         <h1><b>Borrow</b> a Friend’s GPU</h1>
         <p class="promise">Run AI models and Blender renders on their computer with a 6-digit code.</p>
         <div class="actions">
-          <a class="main" href="https://gitlab.com/jmm120915/anygpu" target="_blank" rel="noopener" aria-label="View on GitLab (opens in a new tab)">View on GitLab
+          <a class="main" href="https://github.com/yesyesyesyesone/AnyGpu" target="_blank" rel="noopener" aria-label="View on GitHub (opens in a new tab)">View on GitHub
             <svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg>
           </a>
           <a href="#how-it-works">See How It Works</a>
@@ -349,8 +355,8 @@
         <div class="setup">
           <h3>Before your first time</h3>
           <div>
-            <p>The code travels through a small server called a relay. It starts out on your own computer, where your friend can’t reach it, so one of you has to put it online first. <a href="https://gitlab.com/jmm120915/anygpu/-/blob/main/README.md#connecting-two-computers-over-the-internet" target="_blank" rel="noopener" aria-label="Read the relay steps (opens in a new tab)">Read the relay steps<svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a></p>
-            <p>AnyGPU isn’t finished yet. The lending side and the relay are on GitLab now. The window where you type the code isn’t there yet.</p>
+            <p>You each need AnyGPU. Get it from GitHub and run <code>./start.sh</code>, which opens the window where you lend or borrow. <a href="https://github.com/yesyesyesyesone/AnyGpu#quickstart-1-command" target="_blank" rel="noopener" aria-label="Read the setup steps (opens in a new tab)">Read the setup steps<svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a></p>
+            <p>The code travels through a small server called a relay. It starts out on your own computer, where your friend can’t reach it, so one of you has to put it online first. <a href="https://github.com/yesyesyesyesone/AnyGpu#connecting-two-computers-over-the-internet" target="_blank" rel="noopener" aria-label="Read the relay steps (opens in a new tab)">Read the relay steps<svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a></p>
           </div>
         </div>
       </section>
@@ -410,7 +416,7 @@
 
       <footer>
         <span>AnyGPU isn’t made or approved by NVIDIA. NVIDIA, GeForce and RTX are NVIDIA trademarks.</span>
-        <a href="https://gitlab.com/jmm120915/anygpu" target="_blank" rel="noopener" aria-label="GitLab (opens in a new tab)">GitLab<svg class="out" width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a>
+        <a href="https://github.com/yesyesyesyesone/AnyGpu" target="_blank" rel="noopener" aria-label="GitHub (opens in a new tab)">GitHub<svg class="out" width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a>
         <a href="#top">Back to top</a>
       </footer>
     </div>
@@ -439,7 +445,7 @@
   </script>
   <script>
     // The part of the page on screen picks the lit tab, so links, scrolling, Back and reload all agree. The hero has none.
-    // GitLab opens elsewhere, so it never lights up.
+    // GitHub opens elsewhere, so it never lights up.
     {
       const nav = document.querySelector(".tabs"), pill = document.getElementById("tab-pill");
       const tabs = [...nav.querySelectorAll('a[href^="#"]')], showing = new Set();
@@ -465,7 +471,7 @@
       new ResizeObserver(() => place(false)).observe(tabs[0], { box: "border-box" }); // tab widths change with the screen size
     }
   </script>
-  <script type="module" src="shader-bg.js?v=4"></script>
+  <script type="module" src="shader-bg.js?v=5"></script>
   <script type="module" src="gpu.js?v=11"></script>
 </body>
 </html>

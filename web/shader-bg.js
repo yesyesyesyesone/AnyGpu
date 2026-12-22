@@ -39,7 +39,7 @@ void main() {
   vec2 r = vec2(fbm(p + 3.0 * q + vec2(1.7, 9.2) + 0.6 * t), fbm(p + 3.0 * q + vec2(8.3, 2.8) - 0.5 * t));
   float v = clamp(0.5 + 1.8 * fbm(p + 2.4 * r), 0.0, 1.0), lift = v + 0.9 * (length(r) - 0.15);
   float light = smoothstep(0.35, 0.7, dot(base, vec3(0.2126, 0.7152, 0.0722)));
-  vec3 shade = mix(base * 0.7, mix(base, ink, 0.08), light);
+  vec3 shade = mix(base * 0.7, mix(base, ink, 0.035), light);
   vec3 color = mix(shade, mix(base, accent, mix(0.12, 0.08, light)), smoothstep(0.2, 0.8, v));
   float halo = pow(smoothstep(0.3, 1.0, lift), 2.0), core = pow(smoothstep(0.7, 1.05, lift), 2.0);
   float glow = (halo + core) * 0.75 * mix(1.0, 0.7, light) + near * 0.3;

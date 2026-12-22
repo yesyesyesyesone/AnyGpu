@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <g id="pins">
+      <rect x="175" y="84" width="24" height="36" rx="6"/>
+      <rect x="221" y="84" width="24" height="36" rx="6"/>
+      <rect x="267" y="84" width="24" height="36" rx="6"/>
+      <rect x="313" y="84" width="24" height="36" rx="6"/>
+    </g>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0B0B0B"/>
+  <g>
+    <g fill="#76B900">
+      <use href="#pins"/>
+      <use href="#pins" transform="rotate(90 256 256)"/>
+      <use href="#pins" transform="rotate(180 256 256)"/>
+      <use href="#pins" transform="rotate(270 256 256)"/>
+      <rect x="132" y="132" width="248" height="248" rx="34"/>
+    </g>
+    <g fill="#0B0B0B">
+      <circle cx="168" cy="168" r="10"/>
+      <path d="M234 176 H278 L330 336 H292 L256 226 L220 336 H182 Z"/>
+      <rect x="214" y="277" width="84" height="26"/>
+      <rect x="176" y="284" width="160" height="12"/>
+      <circle cx="176" cy="290" r="14"/>
+      <circle cx="336" cy="290" r="14"/>
+    </g>
+  </g>
+</svg>

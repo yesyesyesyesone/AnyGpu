@@ -2,6 +2,8 @@
 
 > **AnyDesk for GPUs.** Borrow your friend's idle GPU, CPU & RAM over the internet with a 6-digit code, with `<1s` auto-pause & VRAM flush the moment they start gaming.
 
+**Website: https://yesyesyesyesone.github.io/AnyGpu/**
+
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Chromebook%20(borrow)-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Mode](https://img.shields.io/badge/execution-Native%20Metal%20%2F%20CUDA-10b981)
@@ -91,12 +93,14 @@ Only lend your rig to people you trust.
 **Requirements:** Python 3.10+. Optional: [Ollama](https://ollama.com) (for LLM borrowing) and [Blender](https://www.blender.org) (for render jobs) on the host. On Windows, run `start.sh` from Git Bash or WSL.
 
 ```bash
-git clone https://gitlab.com/jmm120915/anygpu.git
-cd anygpu
+git clone https://github.com/yesyesyesyesone/AnyGpu.git
+cd AnyGpu
 ./start.sh
 ```
 
-Boots the local relay, host daemon, and dashboard, prints your 6-digit code, and opens **`http://localhost:8765`**.
+Boots the local relay, host daemon, and dashboard, and opens **`http://localhost:8765`** with your 6-digit code.
+
+To try both sides on one computer, run `./start.sh --demo` and click **Use My Code**. Demo mode doesn't pause when you move the mouse.
 
 ### Connecting Two Computers Over the Internet
 1. Deploy `relay/` on Render or Fly.io (free tier) to get a public WebSocket URL (`wss://your-relay.onrender.com/ws`).

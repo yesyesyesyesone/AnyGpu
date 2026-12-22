@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 70">
+  <!-- bracket -->
+  <rect x="0" y="0" width="9" height="70" rx="2" fill="#76B900"/>
+  <!-- PCIe blocks -->
+  <rect x="30" y="52" width="23" height="13" rx="1.5" fill="#76B900"/>
+  <rect x="58" y="52" width="46" height="13" rx="1.5" fill="#76B900"/>
+  <!-- shroud -->
+  <path d="M21 4H110L126 20V49Q126 55 120 55H21Q15 55 15 49V10Q15 4 21 4Z" fill="#FFFFFF"/>
+  <!-- fans -->
+  <g id="fan" transform="translate(44 29.5)">
+    <circle r="17.5" fill="#0B0B0B"/>
+    <g fill="#76B900">
+      <path id="blade" d="M0 -2.5C3.6 -6 4.6 -12 2.4 -16C-0.8 -15.6 -2.4 -9.5 0 -2.5Z"/>
+      <use href="#blade" transform="rotate(72)"/>
+      <use href="#blade" transform="rotate(144)"/>
+      <use href="#blade" transform="rotate(216)"/>
+      <use href="#blade" transform="rotate(288)"/>
+    </g>
+    <circle r="3.2" fill="#FFFFFF"/>
+  </g>
+  <use href="#fan" transform="translate(42 0)"/>
+</svg>

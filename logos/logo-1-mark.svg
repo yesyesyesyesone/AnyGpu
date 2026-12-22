@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>AnyGpu — A-card mark</title>
+  <defs>
+    <path id="blade" d="M5 -10C20 -22 37 -19 43 -5C31 -7 19 -1 10 8Z"/>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#0B0B0B"/>
+  <g fill="#76B900">
+    <!-- A built from a card shroud: legs = PCB edges, top = shroud, counter = fan bay -->
+    <path fill-rule="evenodd" d="M166 88H346L440 424H368L349 356H163L144 424H72Z M220 152H292L339 320H173Z"/>
+    <!-- crossbar becomes the PCIe edge connector -->
+    <path d="M182 356H200V378Q200 384 194 384H188Q182 384 182 378Z M208 356H226V378Q226 384 220 384H214Q208 384 208 378Z M234 356H252V378Q252 384 246 384H240Q234 384 234 378Z M260 356H278V378Q278 384 272 384H266Q260 384 260 378Z M286 356H304V378Q304 384 298 384H292Q286 384 286 378Z M312 356H330V378Q330 384 324 384H318Q312 384 312 378Z"/>
+    <!-- cooling fan -->
+    <g transform="translate(256 260)">
+      <circle r="48" fill="none" stroke="#76B900" stroke-width="8"/>
+      <circle r="11"/>
+      <use href="#blade"/>
+      <use href="#blade" transform="rotate(51.43)"/>
+      <use href="#blade" transform="rotate(102.86)"/>
+      <use href="#blade" transform="rotate(154.29)"/>
+      <use href="#blade" transform="rotate(205.71)"/>
+      <use href="#blade" transform="rotate(257.14)"/>
+      <use href="#blade" transform="rotate(308.57)"/>
+    </g>
+  </g>
+</svg>

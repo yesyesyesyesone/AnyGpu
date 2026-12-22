@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400">
+  <rect width="1200" height="400" fill="#0B0B0B"/>
+  <g transform="translate(105.7 15.7) scale(0.72)">
+    <g fill="none" stroke="#76B900" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="176" y="176" width="160" height="160" rx="24"/>
+      <path d="M216 176V146M296 176V146M216 336V366M296 336V366M176 216H146M176 296H146M336 296H366"/>
+      <path d="M256 176V120M256 336V392M176 256H120"/>
+      <path d="M336 256H360L440 176"/>
+      <path d="M384 176H440V232"/>
+    </g>
+    <rect x="222" y="222" width="68" height="68" rx="12" fill="#76B900"/>
+    <g fill="#0B0B0B" stroke="#76B900" stroke-width="20">
+      <circle cx="256" cy="94" r="24"/>
+      <circle cx="256" cy="418" r="24"/>
+      <circle cx="94" cy="256" r="24"/>
+    </g>
+  </g>
+  <text x="494" y="252" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-size="150" letter-spacing="-4"><tspan fill="#F2F2F2">Any</tspan><tspan fill="#76B900">Gpu</tspan></text>
+</svg>

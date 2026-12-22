@@ -201,6 +201,7 @@ class Job:
     owner_name: str = ""
     params: dict[str, Any] = field(default_factory=dict)
     timeout: float = 1800
+    size: int = 0  # bytes of the submitted file
     state: str = "awaiting_approval"  # -> queued -> running -> done | failed | timeout | cancelled
     workdir: Path = field(default_factory=lambda: Path(tempfile.mkdtemp(prefix="anygpu-job-")))
     exit_code: int | None = None
@@ -229,6 +230,7 @@ class Job:
     def public(self) -> dict[str, Any]:
         return {"id": self.id, "kind": self.kind, "filename": self.filename, "state": self.state,
                 "owner_name": self.owner_name, "error": self.error, "exit_code": self.exit_code,
+                "params": self.params, "timeout": self.timeout, "size": self.size,
                 "runtime_s": round(self.runtime_s, 1), "attempts": self.attempts,
                 "outputs": self.outputs() if self.state == "done" else []}
 
@@ -275,7 +277,7 @@ class ComputeRunner:
 
         timeout = min(float(request.get("timeout") or default_timeout), default_timeout)
         job = Job(id=str(request.get("id") or uuid.uuid4().hex[:12]), kind=kind, filename=filename,
-                  owner=owner, owner_name=owner_name, params=params, timeout=timeout)
+                  owner=owner, owner_name=owner_name, params=params, timeout=timeout, size=len(data))
         job.outdir.mkdir(parents=True, exist_ok=True)
         job.input_path.write_bytes(data)
         return job

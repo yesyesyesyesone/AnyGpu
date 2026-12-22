@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "5173",
+        "--directory",
+        "web"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "app",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "ANYGPU_NO_OPEN=1 ANYGPU_PORT=8775 ANYGPU_RELAY_PORT=8776 exec ./start.sh --demo"
+      ],
+      "port": 8775
+    }
+  ]
+}
