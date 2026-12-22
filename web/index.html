@@ -83,7 +83,7 @@
     :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 10px; }
 
     /* ---- hero: the words bottom left, the PC in the space that is left. It stays put while .show scrolls past, which takes the PC apart. */
-    .show::after { content: ""; display: block; height: 170svh; }
+    .show::after { content: ""; display: block; height: 570svh; } /* one screen to take the PC apart, then half a screen for each part */
     .hero {
       --foot: clamp(24px, 7vh, 72px); /* the note, the hint and the pause button all sit this far up */
       position: sticky; top: 0; isolation: isolate; min-height: 100svh;
@@ -139,24 +139,32 @@
     #motion { position: absolute; right: calc(var(--side) - 11px); bottom: calc(var(--foot) - 11px); }
     .pitch, .hint { transition: opacity 300ms ease, visibility 300ms; }
     .hero.apart .pitch, .hero.apart .hint { opacity: 0; visibility: hidden; }
-    /* The parts: four down each side, the case in the middle. Each <i> is the space gpu.js flies that part into. */
+    /* The parts, one at a time: the words on the left, the part they are about on the .stage where the PC was, the rest in a row below.
+       gpu.js flies the parts into the .stage and into each button's <i>. */
     .parts {
-      position: absolute; inset: 64px 0 0; margin: 0; padding: 20px var(--side) 28px; list-style: none;
-      display: grid; grid-auto-flow: column; gap: 12px clamp(20px, 3vw, 56px);
-      grid-template: repeat(4, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr));
+      position: absolute; inset: 64px 0 0; padding: clamp(16px, 4vh, 40px) var(--side) 20px;
+      display: grid; grid-template: minmax(0, 1fr) auto clamp(84px, 15vh, 132px) / repeat(9, minmax(0, 1fr)); column-gap: 12px;
     }
-    .parts li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(12px, 1.4vw, 24px); }
-    .parts i { align-self: stretch; }
-    .parts li:nth-child(-n+4) i { order: 1; } /* on the left the words come first, so the parts are nearest the case */
-    .parts li[data-part="Case"] { grid-area: 1 / 2 / -1; grid-template-columns: 100%; align-content: center; text-align: center; }
-    .parts li[data-part="Case"] i { width: min(100%, 100svh - 240px); aspect-ratio: 1.02; justify-self: center; }
-    .parts p {
-      margin: 0; color: var(--soft); font: 400 var(--small)/1.45 var(--text); text-wrap: pretty; text-shadow: var(--halo);
-      opacity: 0; transition: opacity 350ms ease;
+    .parts ul, .parts li { display: contents; }
+    .stage { grid-area: 1 / 5 / 2 / -1; margin-bottom: clamp(12px, 3vh, 28px); }
+    .who { grid-area: 2 / 1 / 3 / 5; padding-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--soft); font: 400 var(--small)/1.3 var(--text); text-shadow: var(--halo); }
+    .who + .who { grid-column: 5 / -1; }
+    .parts button {
+      grid-row: 3; position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 0 0; border: 0; background: none; pointer-events: auto; cursor: pointer;
+      color: var(--soft); font: 500 var(--small)/1.3 var(--text); text-shadow: var(--halo); -webkit-tap-highlight-color: transparent;
     }
-    .parts li[data-part="Case"] p { max-width: 24em; margin: 0 auto; }
-    .parts b { display: block; margin-bottom: 2px; color: var(--ink); font: 600 17px/1.3 var(--text); }
-    .parts li.in p { opacity: 1; }
+    .parts button i { flex: 1; align-self: stretch; }
+    .parts .now button { color: var(--ink); }
+    .parts .now button::before { content: ""; position: absolute; inset: -2px 0 auto; border-top: 2px solid var(--ink); }
+    .say { grid-area: 1 / 1 / 2 / 5; align-self: center; max-width: 500px; text-shadow: var(--halo); opacity: 0; transition: opacity 200ms ease; }
+    .say h2 { margin: 0 0 10px; }
+    .say h2 b { margin: 2px 0 0; }
+    .say p { margin: 0; text-wrap: pretty; }
+    .say dl { margin-top: clamp(14px, 3vh, 28px); }
+    .say dl > div { grid-template-columns: 8em 1fr; padding: clamp(8px, 1.5vh, 14px) 0; }
+    .parts .in.now .say { opacity: 1; transition: opacity 350ms ease 150ms; }
+    .who, .parts button { transition: opacity 350ms ease, visibility 350ms, color 160ms ease; }
+    .hero:not(.open) .who, .hero:not(.open) .parts button { opacity: 0; visibility: hidden; }
     #motion { transition: right 300ms ease; }
     .hero.apart #motion { right: max(0px, var(--side) / 2 - 22px); } /* into the margin, clear of the words */
     #gpu:not(.ready) ~ .parts, :root[data-flat] .parts { visibility: hidden; }
@@ -225,7 +233,7 @@
     }
     @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
     @media (prefers-reduced-motion: reduce) {
-      .tabs a, .out, .actions a, .hint, .drag, .pitch, .parts p, #motion { transition: none; }
+      .tabs a, .out, .actions a, .hint, .drag, .pitch, .say, .who, .parts button, #motion { transition: none !important; }
       .cue svg { animation: none; }
       #motion { display: none; } /* already still */
     }
@@ -239,20 +247,26 @@
       .hint { bottom: 6px; }
       .drag { display: none; }
     }
-    @media (max-aspect-ratio: 23/20), (max-height: 480px) { /* no room for every description: all the parts, and one description at a time */
-      .show::after { height: 330svh; }
-      .parts { grid-auto-flow: row; grid-template: 1fr 1fr 1.5fr 1fr 1fr 8em / 1fr 1fr; gap: 14px 24px; padding-bottom: 20px; }
-      .parts li { display: contents; }
-      .parts li:nth-child(-n+4) i { order: 0; }
-      .parts li[data-part="Case"] i { grid-column: 1 / -1; width: auto; aspect-ratio: auto; justify-self: stretch; }
-      .parts p, .parts li[data-part="Case"] p { grid-area: 6 / 1 / 7 / -1; max-width: 30em; margin: 0; font-size: 16px; text-align: left; }
-      .parts b { font-size: 20px; }
-      .parts li.in:not(.now) p { opacity: 0; }
+    @media (max-aspect-ratio: 23/20) { /* tall screens: the part, then its words, then the row */
+      .parts { grid-template-rows: minmax(0, 1fr) auto auto clamp(48px, 9vh, 110px); padding: 12px var(--side) 14px; column-gap: 6px; }
+      .stage { grid-area: 1 / 1 / 2 / -1; margin: 0 10% 12px; }
+      .say { grid-area: 2 / 1 / 3 / -1; align-self: start; max-width: 600px; margin-bottom: 18px; }
+      .who { grid-row: 3; }
+      .parts button { grid-row: 4; }
+      .hero.apart #motion { right: calc(var(--side) - 11px); bottom: auto; top: calc(var(--top) + 8px); } /* the row fills the bottom */
     }
-    @media (max-height: 480px) and (min-aspect-ratio: 23/20) { /* phones on their side: the description goes beside them */
-      .parts { top: 52px; grid-template: repeat(2, minmax(0, 1fr)) / 1fr 1fr 1.6fr 1fr 1fr 15em; padding-bottom: 12px; }
-      .parts li[data-part="Case"] i { grid-area: 1 / 3 / 3 / 4; }
-      .parts p, .parts li[data-part="Case"] p { grid-area: 1 / 6 / 3 / 7; align-self: center; }
+    @media (max-aspect-ratio: 23/20) and (max-height: 700px) { .say p { display: none; } } /* small phones: leave room for the part */
+    @media (max-width: 1000px) { .parts button { font-size: 0; } } /* no room for the names; screen readers still get them */
+    @media (max-height: 480px) and (min-aspect-ratio: 23/20) { /* phones on their side */
+      .parts { top: 52px; grid-template-rows: minmax(0, 1fr) 0 48px; padding: 10px var(--side) 8px; }
+      .stage { grid-column-start: 6; margin: 0 0 8px; }
+      .say { grid-column-end: 6; margin: 0 0 6px; }
+      .say h2 { margin: 0; font-size: 14px; }
+      .say h2 b { margin: 0; font-size: 24px; }
+      .say p, .who { display: none; }
+      .say.say dl { margin-top: 6px; font-size: 13px; line-height: 1.35; }
+      .say.say dl > div { grid-template-columns: 7em 1fr; gap: 0 12px; padding: 5px 0; }
+      .parts button { padding-top: 6px; }
     }
     @media (max-width: 700px) and (max-aspect-ratio: 23/20) { /* phones: the links get their own row, and only that row stays */
       .bar { --tall: 100px; --gap: 0px; top: -56px; flex-wrap: wrap; }
@@ -261,6 +275,7 @@
       .tabs { order: 1; flex: 0 0 calc(100% - 11px); justify-content: space-between; height: 44px; margin: 0; }
       .hero { --top: 104px; }
       .parts { top: 44px; } /* only the links are left up there by then */
+      .hero.apart #motion { top: 52px; }
     }
     @media (max-width: 900px) and (min-aspect-ratio: 23/20) { .cue { font-size: 15px; } .cue svg { width: 12px; } } /* clear of the pause button */
     @media (max-width: 760px) and (min-aspect-ratio: 23/20) { .bar { --gap: 9px; } } /* small and sideways: one tight row */
@@ -283,6 +298,9 @@
       section { padding-top: 72px; scroll-margin-top: 28px; }
       .rows > li, .setup, .two, dl > div, #safety dl > div { grid-template-columns: 100%; }
       .rows > li { row-gap: 10px; }
+      .say { font-size: 15px; line-height: 1.45; }
+      .say dl { margin-top: 12px; }
+      .say dl > div { grid-template-columns: 7.5em 1fr; gap: 0 12px; padding: 8px 0; }
       /* The table becomes a list: one block per tool, with the column names in front. */
       thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       tr { display: block; padding: 18px 0; border-bottom: 1px solid var(--line); }
@@ -351,22 +369,79 @@
       <canvas id="gpu" tabindex="0" role="img" aria-label="3D model of a gaming PC with an RTX 5090. Drag it, or use the arrow keys, to spin it, and scroll down to take it apart."></canvas>
       <img id="still" src="gaming-pc.webp?v=4" alt="Gaming PC with an RTX 5090">
       <div class="hint">
-        <button class="cue" type="button"><span>Scroll down<span class="zoom"> or zoom out</span> to see every part</span>
+        <button class="cue" type="button"><span>Scroll down<span class="zoom"> or zoom out</span> to see every feature</span>
           <svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1.5v12M1.8 8.6 7 13.8l5.2-5.2"/></svg>
         </button>
         <span class="drag" aria-hidden="true">Drag to spin</span><span class="keys" aria-hidden="true">Arrow keys to spin</span>
       </div>
-      <ul class="parts" role="list" aria-label="What each part of the PC does">
-        <li data-part="Card"><i></i><p><b>Graphics card</b> Draws games, renders Blender scenes and runs AI. This is the part you borrow.</p></li>
-        <li data-part="Motherboard"><i></i><p><b>Motherboard</b> The main circuit board. Every other part plugs into it, and it passes data between them.</p></li>
-        <li data-part="Cooler"><i></i><p><b>Processor cooler</b> Sits on the processor, the chip that runs the computer, and moves its heat into the water.</p></li>
-        <li data-part="Memory"><i></i><p><b>Memory</b> Holds whatever the computer is working on right now. It’s wiped when the power goes off.</p></li>
-        <li data-part="Case"><i></i><p><b>Case</b> Holds everything in place and lets air flow through.</p></li>
-        <li data-part="Radiator"><i></i><p><b>Radiator</b> Hot water runs through its thin metal fins, and three fans blow the heat out of the top.</p></li>
-        <li data-part="Pump"><i></i><p><b>Pump and tank</b> Keeps the water moving: over the processor, through the radiator and back.</p></li>
-        <li data-part="Fans"><i></i><p><b>Fans</b> Pull cool air in from the room and push it over the hot parts.</p></li>
-        <li data-part="Power"><i></i><p><b>Power supply</b> Turns power from the wall into the lower voltages the parts run on.</p></li>
-      </ul>
+      <div class="parts">
+        <i class="stage"></i><span class="who">When you borrow</span><span class="who">When you lend</span>
+        <ul role="list" aria-label="What AnyGPU does, part by part">
+          <li data-part="Card"><button type="button"><i></i>Graphics card</button>
+            <div class="say"><h2>Graphics card <b>Borrow Their GPU</b></h2><p>It stays in your friend’s computer and does your heavy work from there.</p>
+            <dl>
+              <div><dt>AI chat</dt><dd>Ask the Ollama models on their computer. You download nothing.</dd></div>
+              <div><dt>Blender</dt><dd>Send a .blend file and get the finished frames back.</dd></div>
+              <div><dt>Python</dt><dd>Send a script and get back the files it makes.</dd></div>
+            </dl></div></li>
+          <li data-part="Motherboard"><button type="button"><i></i>Motherboard</button>
+            <div class="say"><h2>Motherboard <b>One Code Connects You</b></h2><p>Every part plugs into this board. You plug into your friend’s computer with six digits.</p>
+            <dl>
+              <div><dt>They send it</dt><dd>AnyGPU shows them a code, like 482 910.</dd></div>
+              <div><dt>You type it in</dt><dd>They click Allow, and their computer opens as a tab in your window.</dd></div>
+              <div><dt>It runs out</dt><dd>Each code works once and lasts 60 seconds. Three wrong guesses lock you out for five minutes.</dd></div>
+            </dl></div></li>
+          <li data-part="Cooler"><button type="button"><i></i>Processor cooler</button>
+            <div class="say"><h2>Processor cooler <b>Live Numbers</b></h2><p>This cooler has a little screen that shows how it’s doing. So does AnyGPU.</p>
+            <dl>
+              <div><dt>Speed</dt><dd>How fast the AI is writing its answer.</dd></div>
+              <div><dt>Progress</dt><dd>What your render or script is printing, line by line.</dd></div>
+              <div><dt>Money saved</dt><dd>What the same time would cost on a $2.50 an hour cloud GPU.</dd></div>
+            </dl></div></li>
+          <li data-part="Memory"><button type="button"><i></i>Memory</button>
+            <div class="say"><h2>Memory <b>Close Your Laptop</b></h2><p>Your friend’s computer remembers your job, so yours can go to sleep.</p>
+            <dl>
+              <div><dt>Keeps going</dt><dd>Renders and scripts carry on without you. Only AI chats stop.</dd></div>
+              <div><dt>Keeps your files</dt><dd>Finished files wait a day for you.</dd></div>
+              <div><dt>Come back</dt><dd>Connect again with a new code, and your jobs are still there.</dd></div>
+            </dl></div></li>
+          <li data-part="Case"><button type="button"><i></i>Case</button>
+            <div class="say"><h2>Case <b>You Say Yes First</b></h2><p>When you lend, your computer stays shut until you click Allow.</p>
+            <dl>
+              <div><dt>Each friend</dt><dd>You see who’s asking, then allow or deny them.</dd></div>
+              <div><dt>Each job</dt><dd>Every render and script asks you again. AI chats don’t.</dd></div>
+              <div><dt>Limits</dt><dd>A job is stopped after 30 minutes, or if it fills 5 GB of your disk.</dd></div>
+            </dl></div></li>
+          <li data-part="Radiator"><button type="button"><i></i>Radiator</button>
+            <div class="say"><h2>Radiator <b>Heat Limit</b></h2><p>If your graphics card gets too hot, borrowed work stops until it cools down.</p>
+            <dl>
+              <div><dt>You set it</dt><dd>It starts at 75°C. Slide it anywhere from 55 to 95.</dd></div>
+              <div><dt>Cools first</dt><dd>Work starts again once the card is 5 degrees under your limit.</dd></div>
+              <div><dt>Works on</dt><dd>NVIDIA cards. A Mac doesn’t share its GPU temperature.</dd></div>
+            </dl></div></li>
+          <li data-part="Pump"><button type="button"><i></i>Pump</button>
+            <div class="say"><h2>Pump <b>You Come First</b></h2><p>Borrowed work only flows while you’re away.</p>
+            <dl>
+              <div><dt>It stops</dt><dd>The moment you touch your mouse or keyboard, or open a popular game.</dd></div>
+              <div><dt>It clears out</dt><dd>AI models leave your graphics card, so your game gets all of it.</dd></div>
+              <div><dt>It comes back</dt><dd>After a quiet minute, the job that was stopped runs again.</dd></div>
+            </dl></div></li>
+          <li data-part="Fans"><button type="button"><i></i>Fans</button>
+            <div class="say"><h2>Fans <b>Quiet Hours</b></h2><p>Pick the hours when nobody can borrow, so your fans don’t spin up while you sleep.</p>
+            <dl>
+              <div><dt>You set it</dt><dd>It’s off until you turn it on. It starts with 11 pm to 7 am.</dd></div>
+              <div><dt>New friends</dt><dd>Turned away by themselves, without waking you.</dd></div>
+              <div><dt>Running work</dt><dd>Pauses, then runs again when the hours are over.</dd></div>
+            </dl></div></li>
+          <li data-part="Power"><button type="button"><i></i>Power supply</button>
+            <div class="say"><h2>Power supply <b>Panic Kick</b></h2><p>One button that pulls the plug on everything borrowed.</p>
+            <dl>
+              <div><dt>Your friend</dt><dd>Disconnected right away.</dd></div>
+              <div><dt>Their work</dt><dd>Stopped, even halfway through.</dd></div>
+              <div><dt>Their files</dt><dd>Deleted from your computer.</dd></div>
+            </dl></div></li>
+        </ul>
+      </div>
       <button id="motion" class="tool" type="button" aria-label="Pause the animation">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path class="to-pause" d="M9 6v12M15 6v12"/>
@@ -502,6 +577,6 @@
     }
   </script>
   <script type="module" src="topography-bg.js?v=2"></script>
-  <script type="module" src="gpu.js?v=26"></script>
+  <script type="module" src="gpu.js?v=27"></script>
 </body>
 </html>
