@@ -31,11 +31,12 @@
       --soft: color-mix(in srgb, var(--ink) 70%, var(--bg)); /* secondary text */
       --line: color-mix(in srgb, var(--ink) 16%, var(--bg));
       --side: clamp(20px, 5vw, 88px);
-      --round: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, "Segoe UI", sans-serif;
-      --plain: "Avenir Next", Avenir, Montserrat, Corbel, "URW Gothic", system-ui, sans-serif;
+      --head: system-ui, "Segoe UI", Roboto, sans-serif;
+      --text: "Avenir Next", Avenir, var(--head);
+      --title: clamp(28px, 1.3vw + 21px, 46px); --mid: 18px; --small: 14px; /* shared sizes, body text is 17px */
     }
     html { background: var(--bg); }
-    body { margin: 0; color: var(--ink); font: 400 18px/1.55 var(--plain); }
+    body { margin: 0; color: var(--ink); font: 400 17px/1.55 var(--text); }
     ::selection { background: var(--green); color: #0B0B0B; }
     #bg { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
     /* Holds the smoke back behind the headline. */
@@ -56,8 +57,7 @@
     .brand strong {
       margin: 0;
       color: var(--ink);
-      font: 800 30px/1 var(--round);
-      letter-spacing: -0.03em;
+      font: 700 25px/1 var(--head);
       transform: translateY(-2px); /* center the capitals on the card, not the bracket */
     }
     /* Dark glass in both themes, so the text on it is always white. */
@@ -71,7 +71,7 @@
       background: rgb(11 11 11 / 0.82);
       -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
       box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.55);
-      font: 500 13.5px/1 var(--plain);
+      font: 500 var(--small)/1 var(--text);
     }
     :root[data-theme="dark"] .tabs { background: rgb(20 20 20 / 0.7); }
     .tabs::-webkit-scrollbar { display: none; }
@@ -107,20 +107,21 @@
     .pitch > *, #gpu, .hero .tool { pointer-events: auto; }
     .hero h1 {
       margin: 0;
-      font: 200 clamp(44px, min(6.2vw, 11.5vh), 150px)/1.04 var(--round);
-      letter-spacing: -0.03em;
+      font: 700 clamp(36px, min(4vw, 7.4vh), 68px)/1.12 var(--head);
     }
-    .hero h1 b { display: block; color: var(--green-text); font-weight: 800; }
+    .hero h1 b { position: relative; display: block; width: fit-content; color: var(--green-text); font-weight: inherit; }
+    .hero h1 b.smoky { color: transparent; } /* shader-bg.js draws the word on this canvas, full of moving smoke */
+    .hero h1 canvas { position: absolute; pointer-events: none; }
     .pitch p { width: 0; min-width: 100%; text-wrap: balance; } /* as wide as the headline or the buttons, never wider */
-    .promise { margin: 20px 0 28px; font: 600 clamp(17px, 1.4vw, 21px)/1.45 var(--plain); }
-    .note { margin: 18px 0 0; font: 500 15px/1.45 var(--plain); }
+    .promise { margin: 14px 0 24px; font: 400 var(--mid)/1.45 var(--text); }
+    .note { margin: 16px 0 0; font: 400 var(--small)/1.5 var(--text); }
     .note a { color: inherit; text-underline-offset: 3px; }
     .actions { display: flex; flex-wrap: wrap; gap: 12px; }
     .actions a {
       display: flex; align-items: center; justify-content: center; gap: 8px;
-      height: 50px; padding: 0 24px; border-radius: 10px;
+      height: 46px; padding: 0 20px; border-radius: 10px;
       box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); text-decoration: none; white-space: nowrap;
-      font: 600 16px/1 var(--plain);
+      font: 600 16px/1 var(--text);
       transition: opacity 160ms ease, transform 160ms ease;
     }
     .actions a.main { background: var(--green); color: #0B0B0B; box-shadow: none; }
@@ -134,7 +135,7 @@
     #gpu:not(.ready), #gpu.ready + #still { visibility: hidden; }
     .hint {
       position: absolute; grid-area: card; left: 50%; bottom: calc(var(--foot) - 5px); transform: translateX(-50%);
-      padding: 6px 12px; border-radius: 10px; font: 500 15px/1.3 var(--plain); white-space: nowrap;
+      padding: 6px 12px; border-radius: 10px; font: 400 var(--small)/1.3 var(--text); white-space: nowrap;
       transition: opacity 400ms ease;
     }
     #gpu:not(.ready) ~ .hint, #gpu.spun ~ .hint { opacity: 0; }
@@ -147,15 +148,14 @@
 
     /* ---- the page below, a sheet that slides up over the smoke */
     .rest { position: relative; z-index: 1; border-radius: 28px 28px 0 0; background: var(--bg); }
-    section { padding: clamp(112px, 17vh, 168px) var(--side) clamp(24px, 5vh, 56px); }
+    section { padding: clamp(104px, 13vh, 128px) var(--side) clamp(20px, 4vh, 44px); }
     section:first-child { scroll-margin-top: -28px; } /* past the sheet's round corners */
     h2 {
-      margin: 0 0 clamp(32px, 6vh, 60px);
-      font: 200 clamp(36px, 4.8vw, 84px)/1.06 var(--round);
-      letter-spacing: -0.03em; text-wrap: balance;
+      margin: 0 0 clamp(28px, 5vh, 48px); color: var(--soft);
+      font: 400 var(--mid)/1.45 var(--text); text-wrap: balance;
     }
-    h2 b { display: block; font-weight: 800; }
-    h3 { margin: 0 0 18px; font: 700 clamp(21px, 1.7vw, 26px)/1.3 var(--plain); }
+    h2 b { display: block; margin-bottom: 4px; color: var(--ink); font: 700 var(--title)/1.15 var(--head); }
+    h3 { margin: 0 0 16px; font: 700 21px/1.3 var(--head); }
     .rest p { margin: 0; text-wrap: pretty; }
     .rest a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
     .rest a .out { margin-left: 5px; }
@@ -164,25 +164,25 @@
 
     .rows > li, .setup { grid-template-columns: 5fr 7fr; column-gap: clamp(24px, 4vw, 72px); }
     .rows > li { align-items: center; padding: clamp(20px, 3.4vh, 34px) 0; }
-    .sign { font: 800 clamp(48px, 6.4vw, 108px)/1.08 var(--round); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sign { font: 700 var(--title)/1.15 var(--head); white-space: nowrap; }
     .sign i { display: inline-block; width: 0.06em; height: 0.8em; margin-left: 0.06em; vertical-align: -0.08em; background: var(--green); } /* typing cursor */
     .sign.yes { color: var(--green-text); }
     .rows p { max-width: 34em; color: var(--soft); }
-    .rows strong { display: block; margin-bottom: 2px; color: var(--ink); font: 600 clamp(20px, 1.6vw, 25px)/1.35 var(--plain); }
+    .rows strong { display: block; margin-bottom: 2px; color: var(--ink); font: 600 var(--mid)/1.4 var(--text); }
     .setup { display: grid; padding-top: clamp(36px, 6vh, 56px); }
     .setup p { max-width: 36em; }
     .setup p + p { margin-top: 14px; }
-    .setup code { font: 600 0.92em ui-monospace, Menlo, Consolas, monospace; }
+    .setup code { font: 400 0.9em ui-monospace, Menlo, Consolas, monospace; }
 
     .two { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(32px, 6vw, 112px); row-gap: 56px; }
     dl > div { grid-template-columns: 9.5em 1fr; gap: 2px 24px; padding: 16px 0; }
     dt { font-weight: 600; }
-    dd { margin: 0; color: var(--soft); text-wrap: pretty; }
+    dd { margin: 0; max-width: 34em; color: var(--soft); text-wrap: pretty; }
 
     table { width: 100%; max-width: 1360px; border-collapse: collapse; text-align: left; }
-    th, td { padding: 20px 32px 20px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-weight: 400; text-wrap: balance; }
-    thead th { padding-top: 0; border: 0; font-weight: 600; }
-    tbody th { font-weight: 700; white-space: nowrap; }
+    th, td { padding: 20px 32px 20px 0; border-bottom: 1px solid var(--line); vertical-align: top; font-weight: 400; text-wrap: pretty; }
+    thead th { padding-top: 0; border: 0; color: var(--soft); font-size: var(--small); }
+    tbody th { font-weight: 600; white-space: nowrap; }
     td { color: var(--soft); }
     .ours { --tint: color-mix(in srgb, var(--green) 14%, var(--bg)); }
     .ours > * { border-color: transparent; background: var(--tint); color: var(--ink); }
@@ -190,14 +190,14 @@
     .ours > :last-child { border-radius: 0 12px 12px 0; box-shadow: 24px 0 var(--tint); }
 
     #safety { min-height: 60svh; } /* tall enough to light its tab on any screen */
-    .risk { max-width: 30em; font-size: clamp(20px, 1.8vw, 28px); line-height: 1.45; }
+    .risk { max-width: 34em; font-size: var(--mid); line-height: 1.5; }
     #safety dl { margin-top: clamp(32px, 6vh, 56px); max-width: 1100px; }
     #safety dl > div { grid-template-columns: 14em 1fr; }
 
     footer {
       display: flex; flex-wrap: wrap; gap: 12px 28px;
       margin: clamp(48px, 9vh, 96px) var(--side) 0; padding: 26px 0 34px;
-      border-top: 1px solid var(--line); color: var(--soft); font-size: 15px;
+      border-top: 1px solid var(--line); color: var(--soft); font-size: var(--small);
     }
     footer span { flex: 1 1 26em; }
 
@@ -222,7 +222,7 @@
         content: ""; position: absolute; inset: -96px 0 -28px; z-index: -1; pointer-events: none;
         background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 45%, transparent) 72px);
       }
-      .hero h1 { font-size: clamp(40px, 13vw, 84px); }
+      .hero h1 { font-size: clamp(34px, 9.4vw, 54px); }
       #still { top: calc(var(--top) * 1.1 - 10%); height: calc(112% - var(--top) * 1.12); }
       .hint { left: auto; right: calc(var(--side) - 12px); bottom: 0; transform: none; }
       #gpu.ready ~ .hint { animation: go 500ms ease 5s forwards; } /* gone before the card swings round to here */
@@ -237,7 +237,7 @@
       .tabs a { padding: 0 8px; gap: 3px; }
       .brand { gap: 8px; }
       .brand img { width: 52px; }
-      .brand strong { font-size: 26px; }
+      .brand strong { font-size: 22px; }
     }
     @media (max-width: 600px) and (min-aspect-ratio: 23/20) {
       .tabs { transform: translateX(6px); }
@@ -246,8 +246,9 @@
     @media (max-height: 480px) and (min-aspect-ratio: 23/20) { /* phones on their side: fit the hero on one screen */
       .hero { --foot: 20px; }
       .pitch { padding-top: 68px; }
-      .hero h1 { font-size: clamp(34px, min(6.2vw, 11.5vh), 56px); }
-      .promise { margin: 8px 0 12px; }
+      .hero h1 { font-size: clamp(28px, min(4.6vw, 8.6vh), 44px); }
+      .promise { margin: 8px 0 12px; font-size: 16px; }
+      #still { height: 80%; } /* clear of the pause button */
       .actions a { height: 44px; }
       .note { margin-top: 8px; }
       .note .where { display: none; }
@@ -267,16 +268,14 @@
       .ours > *, .ours > :first-child, .ours > :last-child { background: none; box-shadow: none; }
     }
     @media (max-width: 520px) {
-      body { font-size: 17px; }
-      .hero h1 { font-weight: 300; } /* thin letters get lost this small */
       .promise { margin: 12px 0 18px; }
-      .note { margin-top: 14px; font-size: 14px; }
+      .note { margin-top: 14px; }
       .note .where { display: none; }
       .actions { gap: 10px; }
       .actions a { gap: 6px; padding: 0 clamp(10px, 7.4vw - 14px, 18px); font-size: 15px; }
       .brand { gap: 8px; }
       .brand img { width: 52px; }
-      .brand strong { font-size: 26px; }
+      .brand strong { font-size: 22px; }
       .tabs { font-size: 13px; }
       .tabs a { padding: 0 clamp(5px, 10vw - 31px, 8px); gap: 3px; } /* all five fit down to 360px wide */
       #theme { top: 12px; right: 12px; }
@@ -475,7 +474,7 @@
       new ResizeObserver(() => place(false)).observe(tabs[0], { box: "border-box" }); // tab widths change with the screen size
     }
   </script>
-  <script type="module" src="shader-bg.js?v=5"></script>
+  <script type="module" src="shader-bg.js?v=6"></script>
   <script type="module" src="gpu.js?v=12"></script>
 </body>
 </html>
