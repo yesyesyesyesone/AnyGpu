@@ -1,7 +1,7 @@
 """The AnyGPU desktop app: the same app window as start.sh, in a window of its own, with nothing to install.
 
     python desktop.py                 try it without packaging it
-    pyinstaller desktop.spec          make AnyGPU.app or the Windows folder (.github/workflows/app.yml does this)
+    pyinstaller desktop.spec          make AnyGPU.app or the Windows folder (mac-app.sh and .gitlab-ci.yml do this)
 
 Mac and Windows get a real window. Anywhere else, or if that fails, it opens in the browser.
 """

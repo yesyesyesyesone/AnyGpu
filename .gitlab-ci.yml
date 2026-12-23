@@ -1,0 +1,85 @@
+# On every push to main: runs the tests, puts the web/ folder online at https://anygpu-63a660.gitlab.io/,
+# and, when the app itself changed, builds it for Windows and puts it on the Releases page, where the website's button points.
+# GitLab's free plan has no Macs, so the Mac app is built and uploaded from a Mac with ./mac-app.sh --upload
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [test, deploy, release]
+
+.app-changed:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "web" # "New pipeline" on GitLab always builds it
+    - changes: [host/**/*, relay/**/*, ui/**/*, web/*.svg, web/topography-bg.js, desktop.*, requirements*.txt, .gitlab-ci.yml]
+
+tests:
+  stage: test
+  image: python:3.13-slim
+  needs: []
+  script:
+    - pip install --quiet -r requirements.txt -r requirements-dev.txt
+    - python -m pytest tests/
+
+website:
+  stage: deploy
+  image: alpine:3
+  needs: []
+  script:
+    - test -f web/index.html
+  pages:
+    publish: web
+  environment:
+    name: website
+    url: https://anygpu-63a660.gitlab.io/
+
+windows-app:
+  extends: .app-changed
+  stage: test
+  needs: []
+  tags: [saas-windows-medium-amd64]
+  script:
+    - choco install python313 --yes --no-progress
+    - C:\Python313\python.exe -m pip install -r requirements-app.txt
+    - C:\Python313\python.exe -m PyInstaller --noconfirm --log-level WARN desktop.spec
+    - Compress-Archive -Path dist\AnyGPU -DestinationPath AnyGPU-Windows.zip
+  artifacts:
+    paths: [AnyGPU-Windows.zip]
+    expire_in: 1 week
+
+# Starts the app once, to be sure it does. GitLab's Windows machines may have no screen to draw a window on, so this only warns.
+windows-app-starts:
+  extends: .app-changed
+  stage: deploy
+  needs: [windows-app]
+  tags: [saas-windows-medium-amd64]
+  allow_failure: true
+  timeout: 10 minutes
+  script:
+    - Expand-Archive AnyGPU-Windows.zip -DestinationPath app
+    - $app = Start-Process app\AnyGPU\AnyGPU.exe -PassThru
+    - curl.exe --silent --fail --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health
+    - if (-not ((curl.exe --silent --fail http://127.0.0.1:8765/ | Out-String) -match "<title>AnyGPU")) { throw "The app's window has the wrong page" }
+    - Stop-Process -Id $app.Id -Force
+
+release:
+  extends: .app-changed
+  stage: release
+  image: alpine:3
+  needs: [windows-app]
+  resource_group: release
+  variables:
+    FILES: $CI_API_V4_URL/projects/$CI_PROJECT_ID/packages/generic/anygpu/latest
+    RELEASES: $CI_API_V4_URL/projects/$CI_PROJECT_ID/releases
+  script:
+    - apk add --quiet curl jq
+    - 'curl --fail-with-body --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --upload-file AnyGPU-Windows.zip "$FILES/AnyGPU-Windows.zip"'
+    - |
+      if ! curl --fail --silent --output /dev/null --header "JOB-TOKEN: $CI_JOB_TOKEN" "$RELEASES/app"; then
+        jq -n --arg ref "$CI_COMMIT_SHA" --arg files "$FILES" '{
+          tag_name: "app", ref: $ref, name: "AnyGPU for Mac and Windows",
+          description: "Always the newest build.\n\n* **Mac:** Apple chip (M1 or newer), macOS 12 or newer. Install it with the command at https://anygpu-63a660.gitlab.io/#download\n* **Windows:** 10 or 11, 64-bit. Unzip the whole folder, then open AnyGPU.\n* **Linux:** download the code and run `./start.sh`.",
+          assets: {links: [
+            {name: "AnyGPU-Windows.zip", url: "\($files)/AnyGPU-Windows.zip", direct_asset_path: "/AnyGPU-Windows.zip", link_type: "package"},
+            {name: "AnyGPU-Mac.zip", url: "\($files)/AnyGPU-Mac.zip", direct_asset_path: "/AnyGPU-Mac.zip", link_type: "package"}]}}' > release.json
+        curl --fail-with-body --silent --show-error --header "JOB-TOKEN: $CI_JOB_TOKEN" --json @release.json "$RELEASES"
+      fi

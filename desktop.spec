@@ -16,7 +16,7 @@ icon = "desktop.icns" if sys.platform == "darwin" else "web/favicon.ico"
 program = EXE(archive, parts.scripts, [], exclude_binaries=True, name="AnyGPU", console=False, icon=icon)
 folder = COLLECT(program, parts.binaries, parts.datas, name="AnyGPU")
 if sys.platform == "darwin":
-    app = BUNDLE(folder, name="AnyGPU.app", icon=icon, bundle_identifier="io.github.yesyesyesyesone.anygpu", version="1.0.0", info_plist={
+    app = BUNDLE(folder, name="AnyGPU.app", icon=icon, bundle_identifier="io.gitlab.jmm120915.anygpu", version="1.0.0", info_plist={
         "NSHighResolutionCapable": True,
         "NSAppTransportSecurity": {"NSAllowsLocalNetworking": True},
         "NSLocalNetworkUsageDescription": "Lets people on your Wi-Fi join when you turn on Share on My Wi-Fi.",

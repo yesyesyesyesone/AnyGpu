@@ -1,8 +1,17 @@
 import pytest
 
-from host import workers
+from host import daemon, sandbox, workers
 from relay.server import create_app
 from tests.fakes import BackgroundServer, fake_ollama_app, make_fake_blender
+
+
+@pytest.fixture(autouse=True)
+def allow_no_sandbox(monkeypatch):
+    """GitLab's Linux machines have no bubblewrap. There, jobs run as they do for an owner who allows them without a sandbox."""
+    if not sandbox.kind():
+        monkeypatch.setitem(daemon.DEFAULT_SETTINGS, "need_sandbox", False)
+        make = workers.ComputeRunner.__init__
+        monkeypatch.setattr(make, "__defaults__", (*make.__defaults__[:-1], False))  # need_sandbox is the last one
 
 
 @pytest.fixture

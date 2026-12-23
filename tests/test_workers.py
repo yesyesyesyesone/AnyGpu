@@ -240,8 +240,8 @@ def test_without_a_sandbox_scripts_are_refused_unless_the_owner_says_so(monkeypa
     monkeypatch.setattr(sandbox, "kind", lambda: None)
     request = {"kind": "python", "filename": "a.py", "data_b64": b64("print(1)")}
     with pytest.raises(JobError, match="no sandbox"):
-        ComputeRunner().create_job(request, owner="sam")
-    ComputeRunner().create_job({"kind": "blender", "filename": "a.blend", "data_b64": b64("x")}, owner="sam")
+        ComputeRunner(need_sandbox=True).create_job(request, owner="sam")
+    ComputeRunner(need_sandbox=True).create_job({"kind": "blender", "filename": "a.blend", "data_b64": b64("x")}, owner="sam")
     runner, job, state, logs = run_script("print('ran')", ComputeRunner(need_sandbox=False))
     assert (state, logs) == ("done", ["ran"])
 
