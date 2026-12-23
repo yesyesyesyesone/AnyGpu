@@ -18,6 +18,7 @@ import threading
 import time
 import urllib.request
 import webbrowser
+from typing import TextIO
 
 RUN_SCRIPT = "--anygpu-run-script"  # the same words as in host/workers.py
 WINDOW = "--anygpu-window"
@@ -54,6 +55,7 @@ def pick_port(wanted: int) -> int:
 
 
 def main() -> None:
+    write_to_log()
     wanted = int(os.environ.get("ANYGPU_PORT", "8765"))
     server = thread = None
     if already_open(wanted):  # a second copy, or start.sh: show that one, instead of lending this computer twice
@@ -146,22 +148,37 @@ def wait_to_quit() -> None:
         pass
 
 
-def note(text: str) -> None:
-    """In desktop.log beside the settings, for when somebody says the window doesn't open."""
+def open_log() -> TextIO:
+    """desktop.log, beside the settings: what to ask for when somebody says the app doesn't open."""
     from host.daemon import CONFIG_PATH
 
+    path = CONFIG_PATH.parent / "desktop.log"
     try:
-        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with open(CONFIG_PATH.parent / "desktop.log", "a", encoding="utf-8") as log:
-            log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path.stat().st_size > 1_000_000:
+            path.unlink()
+        return open(path, "a", encoding="utf-8", buffering=1)
     except OSError:
-        pass
+        return open(os.devnull, "w", encoding="utf-8")
+
+
+def write_to_log() -> None:
+    """A Windows program opened with a double-click has nowhere to print, and libraries that try to would crash it."""
+    if sys.stdout is None or sys.stderr is None:
+        log = open_log()
+        sys.stdout, sys.stderr = sys.stdout or log, sys.stderr or log
+
+
+def note(text: str) -> None:
+    with open_log() as log:
+        log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == RUN_SCRIPT:
         run_script(sys.argv[2])
     elif len(sys.argv) == 4 and sys.argv[1] == WINDOW:
+        write_to_log()
         problem = window(sys.argv[2], ours=sys.argv[3] == "ours")
         if problem:
             note(problem)

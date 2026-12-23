@@ -72,7 +72,7 @@ windows-app-starts:
         Get-WinEvent -FilterHashtable @{LogName="Application"; Level=1,2} -MaxEvents 6 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message | Out-String -Width 300
       }
       Stop-Process -Name AnyGPU -Force -ErrorAction SilentlyContinue
-      if (-not $works) { throw "AnyGPU didn't keep running" }
+      if (-not $works) { echo "AnyGPU didn't keep running."; exit 1 } # throw would still pass
       echo "AnyGPU starts and keeps running."
 
 release:

@@ -36,7 +36,7 @@ import httpx
 import psutil
 
 from . import sandbox
-from .hardware import OLLAMA_URL
+from .hardware import NO_CONSOLE, OLLAMA_URL
 
 LogFn = Callable[[str], Awaitable[None] | None]
 
@@ -196,7 +196,7 @@ def python_folders() -> list[str]:
             here = Path(sys.executable).resolve()
             return [str(here.parents[2] if here.parent.name == "MacOS" else here.parent)]  # the .app, or the program's folder
         return [sys.prefix, sys.base_prefix]
-    out = subprocess.run([python, "-I", "-c", "import sys; print(sys.prefix); print(sys.base_prefix)"], capture_output=True, text=True, timeout=20)
+    out = subprocess.run([python, "-I", "-c", "import sys; print(sys.prefix); print(sys.base_prefix)"], capture_output=True, text=True, timeout=20, creationflags=NO_CONSOLE)
     return [*out.stdout.split("\n")[:2], os.path.dirname(os.path.realpath(python))]
 
 
@@ -383,7 +383,7 @@ class ComputeRunner:
 
         kwargs: dict[str, Any] = {}
         if platform.system() == "Windows":
-            kwargs["creationflags"] = 0x00000200  # CREATE_NEW_PROCESS_GROUP
+            kwargs["creationflags"] = 0x00000200 | NO_CONSOLE  # CREATE_NEW_PROCESS_GROUP
         else:
             kwargs["start_new_session"] = True
         start = time.perf_counter()

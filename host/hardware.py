@@ -16,12 +16,13 @@ from typing import Any
 import httpx
 import psutil
 
+NO_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # on Windows, or a black window flashes up each time the app starts one of these
 OLLAMA_URL = os.environ.get("ANYGPU_OLLAMA", "http://127.0.0.1:11434")
 
 
 def _run(cmd: list[str], timeout: float = 5) -> str | None:
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=True)
+        out = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, check=True, creationflags=NO_CONSOLE)
         return out.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         return None

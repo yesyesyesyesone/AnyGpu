@@ -67,3 +67,24 @@ def test_closing_the_window_quits_the_app(start, windows):
     app, _ = start("closed", windows)
     said = app.communicate(timeout=30)[0]
     assert "QUIT" in said and "BROWSER" not in said and app.returncode == 0
+
+
+DOUBLE_CLICK = """
+import sys, urllib.request, desktop
+said = open({said!r}, "w", buffering=1)
+sys.stdout = sys.stderr = sys.__stdout__ = sys.__stderr__ = None
+desktop.WINDOWS = False
+desktop.window = lambda url, ours: said.write(urllib.request.urlopen(url + "health", timeout=5).read().decode()) and ""
+sys.argv = ["desktop.py"]
+desktop.main()
+"""
+
+
+def test_it_starts_without_a_console(tmp_path):
+    """A Windows program opened with a double-click has no stdout or stderr, and uvicorn's logging expects them."""
+    ports = {name: str(free_port()) for name in ("ANYGPU_PORT", "ANYGPU_RELAY_PORT", "ANYGPU_WIFI_PORT")}
+    env = {**os.environ, **ports, "ANYGPU_CONFIG": str(tmp_path / "config.json"), "PYTHONPATH": str(ROOT)}
+    said = tmp_path / "said.txt"
+    done = subprocess.run([sys.executable, "-c", DOUBLE_CLICK.format(said=str(said))], cwd=ROOT, env=env, timeout=30)
+    assert done.returncode == 0
+    assert json.loads(said.read_text())["app"] == "anygpu"
