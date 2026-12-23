@@ -73,6 +73,8 @@
     .tabs a[aria-current], .tabs a:active { color: var(--ink); }
     .tabs a[aria-current]::after { content: ""; position: absolute; inset: auto var(--gap) 0; border-bottom: 2px solid var(--ink); }
     .tabs a:focus-visible { outline-offset: -4px; }
+    .tabs a.get { align-self: center; height: 36px; margin-left: var(--gap); padding: 0 14px; border-radius: 8px; background: var(--ink); color: var(--bg); font-weight: 600; } /* always on screen, jumps to the install commands */
+    .tabs a.get::after { content: none; }
     .tool {
       display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
       border: 0; border-radius: 10px; background: none; color: var(--ink); cursor: pointer;
@@ -110,7 +112,9 @@
       transition: opacity 160ms ease, transform 160ms ease;
     }
     .actions a.main { background: var(--ink); color: var(--bg); box-shadow: none; -webkit-user-select: none; user-select: none; }
+    .actions a.plain { box-shadow: none; text-underline-offset: 4px; }
     .actions a:active { transform: scale(0.97); }
+    .go { flex: none; margin-left: 4px; transition: transform 160ms ease; }
     #gpu { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; touch-action: pan-y pinch-zoom; }
     /* The PC's own space, which gpu.js copies. Facing forward, the PC uses the middle 84% of it, clear of the words and the tabs. */
     #still {
@@ -140,22 +144,23 @@
     .pitch, .hint { transition: opacity 300ms ease, visibility 300ms; }
     .hero.apart .pitch, .hero.apart .hint { opacity: 0; visibility: hidden; }
     /* The PC opened up: five parts, each over its own words. gpu.js puts them into the <i>s. */
-    .parts { position: absolute; inset: 64px 0 0; padding: clamp(16px, 4vh, 40px) var(--side) clamp(20px, 4vh, 40px); display: grid; grid-template: 1.25fr 1fr 1fr / 1fr 1fr; gap: clamp(12px, 2.6vh, 28px) clamp(16px, 2.6vw, 40px); }
+    .parts { position: absolute; inset: 64px 0 0; padding: clamp(16px, 4vh, 40px) var(--side) clamp(20px, 4vh, 40px); display: grid; grid-template: auto 1.25fr 1fr 1fr / 1fr 1fr; gap: clamp(12px, 2.6vh, 28px) clamp(16px, 2.6vw, 40px); }
     .part { min-width: 0; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; text-shadow: var(--halo); }
-    .part:first-child { grid-column: 1 / -1; }
+    .parts > h2 { grid-column: 1 / -1; margin: 0; text-shadow: var(--halo); }
+    .part:first-of-type { grid-column: 1 / -1; }
     .part > i { flex: 1; min-height: 0; margin-bottom: clamp(6px, 1.4vh, 14px); }
     .heat { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font: 400 var(--small)/1.3 var(--text); }
     .heat b { width: 3em; font-weight: 600; font-variant-numeric: tabular-nums; }
     .heat span { flex: 0 1 110px; height: 4px; border-radius: 2px; background: var(--line); }
     .heat s { display: block; height: 100%; border-radius: 2px; background: var(--ink); transform-origin: left; }
     .heat em { color: var(--soft); font-style: normal; white-space: nowrap; }
-    .part h2 { margin: 0 0 4px; font-size: var(--small); }
-    .part h2 b { margin: 0; font-size: 22px; line-height: 1.3; }
+    .part h3 { margin: 0 0 4px; color: var(--soft); font: 400 var(--small)/1.55 var(--text); }
+    .part h3 b { display: block; color: var(--ink); font: 700 22px/1.3 var(--head); }
     .part p { margin: 0; max-width: 36em; text-wrap: pretty; }
     .part + .part p { font-size: 15px; line-height: 1.45; }
     .part a { color: inherit; font-weight: 600; text-underline-offset: 3px; pointer-events: auto; }
-    .part > :not(i) { transition: opacity 350ms ease, visibility 350ms; }
-    .hero:not(.open) .part > :not(i) { opacity: 0; visibility: hidden; }
+    .parts > h2, .part > :not(i) { transition: opacity 350ms ease, visibility 350ms; }
+    .hero:not(.open) :is(.parts > h2, .part > :not(i)) { opacity: 0; visibility: hidden; }
     #motion { transition: right 300ms ease; }
     .hero.apart #motion { right: max(0px, var(--side) / 2 - 22px); } /* into the margin, clear of the words */
     #gpu:not(.ready) ~ .parts, :root[data-flat] .parts { visibility: hidden; }
@@ -164,7 +169,12 @@
 
     /* ---- the page below, on the same moving map as the hero */
     .rest { text-shadow: var(--halo); }
-    #features { text-shadow: var(--halo); }
+    .tour { position: relative; }
+    #features { position: absolute; inset: 135svh 0 0; z-index: -1; pointer-events: none; } /* where the Features link goes: the PC open, then the list */
+    :root[data-flat] #features { top: 100svh; }
+    .list { text-shadow: var(--halo); }
+    :root:not([data-flat]) .list { padding-top: clamp(28px, 5vh, 56px); } /* carries on from the parts, under the same heading */
+    :root:not([data-flat]) .list > h2 { display: none; }
     section { padding: clamp(104px, 13vh, 128px) var(--side) clamp(20px, 4vh, 44px); }
     h2 {
       margin: 0 0 clamp(28px, 5vh, 48px); color: var(--soft);
@@ -227,15 +237,17 @@
     footer span { flex: 1 1 26em; }
 
     @media (hover: hover) and (pointer: fine) {
-      .tabs a:hover { color: var(--ink); }
-      .actions a:hover { opacity: 0.86; }
+      .tabs a:not(.get):hover { color: var(--ink); }
+      .actions a:hover, .tabs a.get:hover { opacity: 0.86; }
+      .actions a.main:hover .go { transform: translateX(3px); }
+      .actions a.plain:hover { text-decoration: underline; }
       a:hover > .out { opacity: 1; transform: translate(1px, -1px); }
       .cue:hover span { text-decoration: underline; }
       .tool:hover { background: color-mix(in srgb, var(--ink) 10%, transparent); }
     }
     @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
     @media (prefers-reduced-motion: reduce) {
-      .tabs a, .out, .actions a, .hint, .drag, .pitch, .part > *, #motion { transition: none !important; }
+      .tabs a, .out, .go, .actions a, .hint, .drag, .pitch, .parts > h2, .part > *, #motion { transition: none !important; }
       .cue svg { animation: none; }
       #motion { display: none; } /* already still */
     }
@@ -252,17 +264,10 @@
     @media (max-aspect-ratio: 23/20) { .hero.apart #motion { right: calc(var(--side) - 11px); bottom: auto; top: calc(var(--top) + 8px); } } /* the words fill the bottom */
     @media (min-aspect-ratio: 23/20) { /* wide screens: side by side */
       .parts { grid-template: 1.2fr 1fr / repeat(4, 1fr); }
-      .part:first-child { display: grid; grid-template: "pic title" 1fr "pic text" 1fr / 1.25fr 1fr; column-gap: clamp(16px, 2.6vw, 40px); } /* the card stands beside its words */
-      .part:first-child > i { grid-area: pic; margin: 0; }
-      .part:first-child h2 { align-self: end; }
-    }
-    @media (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 23/20) { /* big ones: the parts stay on the right while the feature list scrolls up on the left */
-      :root:not([data-flat]) .tour { display: grid; }
-      .show, #features { grid-area: 1 / 1; }
-      .show::after { display: none; } /* the list is what makes it long enough */
-      :root:not([data-flat]) #features { position: relative; box-sizing: border-box; width: 44%; margin-top: 140svh; padding-right: 0; }
-      :root:not([data-flat]) #features .two { grid-template-columns: 100%; row-gap: 44px; }
-      .parts { left: 50%; grid-template: 1.15fr 1fr 1fr / 1fr 1fr; }
+      .parts > h2 { grid-column: 1; }
+      .part:first-of-type { grid-column: 2 / -1; display: grid; grid-template: "pic title" 1fr "pic text" 1fr / 2fr 1fr; column-gap: clamp(16px, 2.6vw, 40px); } /* the card stands between the heading and its words */
+      .part:first-of-type > i { grid-area: pic; margin: 0; }
+      .part:first-of-type h3 { align-self: end; }
     }
     @media (max-width: 700px) and (max-aspect-ratio: 23/20) { /* phones: the links get their own row, and only that row stays */
       .bar { --tall: 100px; --gap: 0px; top: -56px; flex-wrap: wrap; }
@@ -290,20 +295,20 @@
       .cue { font-size: 15px; }
       .drag { display: none; }
       .parts { top: 52px; padding-block: 10px; }
-      .part h2 { margin: 0; }
-      .part h2 b { font-size: 18px; }
+      .part h3 { margin: 0; }
+      .part h3 b { font-size: 18px; }
       .part p { font-size: 13px; line-height: 1.35; }
-      .part + .part :is(h2 b) { font-size: 15px; }
+      .part + .part h3 b { font-size: 15px; }
       .part + .part p, .heat span { display: none; }
     }
     @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } .screens { max-width: 640px; } }
-    @media (max-height: 760px) and (min-width: 1000px) { .part + .part p { display: none; } }
+    @media (min-width: 1000px) and (min-height: 600px) and (min-aspect-ratio: 23/20) { :root:not([data-flat]) .told { display: none; } } /* the parts above already say it */
     @media (max-width: 760px) {
       section { padding-top: 72px; scroll-margin-top: 28px; }
       .rows > li, #download .rows > li, .setup, .two, .split, dl > div { grid-template-columns: 100%; }
       .rows > li { row-gap: 10px; }
       .part p, .part + .part p { font-size: 14px; line-height: 1.4; }
-      .part + .part h2 b { font-size: 17px; }
+      .part + .part h3 b { font-size: 17px; }
       .heat { gap: 6px; }
       .part + .part p { display: none; } /* the list below says it too */
       /* The table becomes a list: one block per tool, with the column names in front. */
@@ -314,6 +319,7 @@
       .ours { margin: 0 -12px; padding: 18px 12px; border: 0; border-radius: 12px; background: var(--tint); }
       .ours > *, .ours > :first-child, .ours > :last-child { background: none; box-shadow: none; }
     }
+    @media (max-width: 700px) and (max-height: 700px) and (max-aspect-ratio: 23/20) { .parts > h2 { font-size: 0; } .part:first-of-type p { display: none; } } /* small phones: leave the room to the parts */
     @media (max-width: 520px) {
       .promise { margin: 12px 0 18px; }
       .note { margin-top: 14px; }
@@ -346,7 +352,7 @@
       <a href="#how-it-works">How It Works</a>
       <a href="#ai-server">AI Server</a>
       <a href="#sandbox">Sandbox</a>
-      <a href="#download">Download</a>
+      <a class="get" href="#download">Install</a>
     </nav>
     <button id="theme" class="tool" type="button" aria-label="Switch between light and dark">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -363,8 +369,8 @@
         <h1><b>Borrow</b> a Friend’s GPU</h1>
         <p class="promise">A gaming PC sits idle most of the day. AnyGPU lets your laptop use one for AI chat, Blender renders and Python scripts.</p>
         <div class="actions">
-          <a class="main" href="#download">Download AnyGPU</a>
-          <a href="#how-it-works">See How It Works</a>
+          <a class="main" href="#download">Install AnyGPU <svg class="go" width="18" height="14" viewBox="0 0 18 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 7h15M11 1.5 16.5 7 11 12.5"/></svg></a>
+          <a class="plain" href="#how-it-works">How It Works</a>
         </div>
         <p class="note">Free<span class="where"> on Mac, Windows and Linux</span>. <a href="#sandbox">Jobs run in a sandbox.</a></p>
       </div>
@@ -377,25 +383,26 @@
         <span class="drag" aria-hidden="true">Drag to spin</span><span class="keys" aria-hidden="true">Arrow keys to spin</span>
       </div>
       <div class="parts">
+        <h2><b>Features</b> For Both of You</h2>
         <div class="part" data-part="Card"><i></i>
-          <h2>Graphics card <b>Borrow Their GPU</b></h2>
+          <h3>Graphics card <b>Borrow Their GPU</b></h3>
           <p>It stays in your friend’s computer and runs your AI chats, Blender renders and Python scripts from there.</p>
         </div>
         <div class="part" data-part="SSD"><i></i>
-          <h2>SSD <b>A Sandbox for Every Job</b></h2>
+          <h3>SSD <b>A Sandbox for Every Job</b></h3>
           <p>On Mac and Linux, a job can’t read your files or go online. <a href="#sandbox">See how</a></p>
         </div>
         <div class="part" data-part="Fans"><i></i>
           <div class="heat" aria-hidden="true"><b>75°C</b><span><s></s></span><em>Work stopped</em></div>
-          <h2>Fans <b>Work Stops Over 75°C</b></h2>
+          <h3>Fans <b>Work Stops Over 75°C</b></h3>
           <p>Your fans slow down until your NVIDIA card is cool again.</p>
         </div>
         <div class="part" data-part="Motherboard"><i></i>
-          <h2>Motherboard <b>Up to 25 People at Once</b></h2>
+          <h3>Motherboard <b>Up to 25 People at Once</b></h3>
           <p>Share one code, and your computer is their AI server. <a href="#ai-server">See the AI server</a></p>
         </div>
         <div class="part" data-part="Radiator"><i></i>
-          <h2>Radiator <b>Quiet Hours</b></h2>
+          <h3>Radiator <b>Quiet Hours</b></h3>
           <p>Pick when nobody can borrow, so it stays silent while you sleep.</p>
         </div>
       </div>
@@ -408,7 +415,8 @@
     </div>
     </div>
 
-    <section id="features">
+    <div id="features"></div>
+    <section class="list">
       <h2><b>Features</b> For Both of You</h2>
       <div class="two">
         <div>
@@ -427,10 +435,10 @@
           <dl>
             <div><dt>You say yes first</dt><dd>You allow each friend, then each render and script. You can open it up more if you like.</dd></div>
             <div><dt>You come first</dt><dd>Touch your mouse or open a popular game, and borrowed work stops to free your GPU.</dd></div>
-            <div><dt>Heat limit</dt><dd>If your NVIDIA card goes over 75°C, work stops and the fans slow down until it’s at 70°C.</dd></div>
+            <div class="told"><dt>Heat limit</dt><dd>If your NVIDIA card goes over 75°C, work stops and the fans slow down until it’s at 70°C.</dd></div>
             <div><dt>Job limits</dt><dd>A job can run for 8 hours, or as long as you choose. It’s stopped if it fills 5 GB of your disk.</dd></div>
-            <div><dt>Sandbox</dt><dd>On Mac and Linux, renders and scripts can’t read your files or go online.</dd></div>
-            <div><dt>Quiet Hours</dt><dd>Pick the hours when nobody can borrow.</dd></div>
+            <div class="told"><dt>Sandbox</dt><dd>On Mac and Linux, renders and scripts can’t read your files or go online.</dd></div>
+            <div class="told"><dt>Quiet Hours</dt><dd>Pick the hours when nobody can borrow.</dd></div>
             <div><dt>Panic Kick</dt><dd>One button disconnects your friend, stops their work and deletes their files.</dd></div>
             <div><dt>Works on</dt><dd>A Mac with an Apple chip, or Windows or Linux with an NVIDIA card.</dd></div>
           </dl>
@@ -528,7 +536,7 @@
       </section>
 
       <section id="download">
-        <h2><b>Download</b> Free for Mac, Windows and Linux</h2>
+        <h2><b>Install</b> Free for Mac, Windows and Linux</h2>
         <ol class="rows" role="list">
           <li>
             <span class="sign">Mac</span>
@@ -607,10 +615,10 @@
         lit = next;
         lit?.setAttribute("aria-current", "true");
       }, { rootMargin: "-45% 0px -55%" }); // a line just above the middle of the screen
-      for (const part of document.querySelectorAll("section")) spy.observe(part);
+      for (const part of document.querySelectorAll("#features, section[id]")) spy.observe(part);
     }
   </script>
   <script type="module" src="topography-bg.js?v=2"></script>
-  <script type="module" src="gpu.js?v=30"></script>
+  <script type="module" src="gpu.js?v=31"></script>
 </body>
 </html>

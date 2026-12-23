@@ -240,7 +240,7 @@ if (matchMedia("(pointer: fine)").matches) { // Safari reports a trackpad pinch 
 }
 
 // The words under the PC open it in one go. So does the browser's own zoom out (Ctrl or Cmd with -, Ctrl with a mouse wheel), which still zooms the page too.
-// Both go as far as the start of the feature list where it runs beside the parts, and otherwise to the last of the open PC.
+// Both go where the Features link goes: the PC open, before the list under it scrolls in.
 const open = () => scrollBy({ top: Math.min((longest() - scrolled()) * innerHeight, list.getBoundingClientRect().top), behavior: motion.matches ? "instant" : "smooth" });
 document.querySelector(".cue").addEventListener("click", open);
 const measureWindow = () => ({ w: innerWidth, h: innerHeight, outer: outerWidth, real: innerWidth * devicePixelRatio });
