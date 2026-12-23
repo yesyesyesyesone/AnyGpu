@@ -1,5 +1,5 @@
 // Blender and Python jobs on the connected rig: send a file, watch its log, get the results back.
-import { $, h, sync, toast, describe, size, stateBadge } from "./dom.js";
+import { $, h, sync, toast, describe, size, stateBadge, duration, uuid } from "./dom.js";
 import { zip } from "./zip.js";
 
 // The relay carries at most 16 MB per message, and base64 makes a file a third bigger.
@@ -11,6 +11,11 @@ const jobs = new Map(); // id -> job from the host, plus our own log, download a
 export const setSender = (fn) => { send = fn; };
 
 export function connected() { jobs.clear(); render(); }
+/** What this rig allows: whether jobs are sealed in, and for how long they may run. */
+export function setRig({ sandbox, job_timeout_s: limit }) {
+  $("jobs-empty").textContent = `Your friend approves each job before it runs.${sandbox ? " It runs in a sandbox: it can only use the file you send and its own folder, and it can’t go online." : ""}${
+    limit ? ` Jobs are stopped after ${duration(limit)}.` : ""} You can close your laptop while it works. Finished files wait a day.`;
+}
 export function disconnected() { for (const job of jobs.values()) job.download = null; }
 
 export function receive(msg) {
@@ -77,7 +82,7 @@ $("job-form").addEventListener("submit", async (event) => {
   $("submit-job").disabled = true;
   let data;
   try { data = await readBase64(picked); } catch { showFile(); return toast(`Couldn’t read ${picked.name}. Choose it again.`); }
-  const id = crypto.randomUUID();
+  const id = uuid();
   if (!send({ type: "job_request", id, kind, filename: picked.name.replace(/\.(blend|py)$/i, (end) => end.toLowerCase()), data_b64: data, timeout: Number($("timeout").value), ...params })) return showFile();
   merge({ id, kind, filename: picked.name, state: "awaiting_approval", params, size: picked.size });
   file = null;
@@ -168,6 +173,7 @@ function updateRow(row, job) {
   button.textContent = job.download ? `Downloading ${total ? Math.floor((job.download.bytes / total) * 100) : 0}%` : job.saved ? "Save Again" : "Download Output";
   const note = job.error || (job.state === "done" && !job.saved && !job.outputs?.length ? "It finished without making any files." : "");
   find(".job-error").textContent = note;
+  find(".job-error").classList.toggle("calm", !job.error);
   find(".job-error").hidden = !note;
   const details = find("details"), pre = find("pre"), text = job.log.join("\n");
   details.hidden = !text;

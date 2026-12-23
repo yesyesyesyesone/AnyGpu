@@ -1,5 +1,5 @@
 // The Borrow side: talks straight to the pairing relay, then hands messages to the chat and jobs panels.
-import { $, h, toast, banner, store, money, speed, plain, flushed } from "./dom.js";
+import { $, h, toast, banner, store, money, speed, plain, flushed, uuid } from "./dom.js";
 import * as nav from "./nav.js";
 import * as chat from "./chat.js";
 import * as jobs from "./jobs.js";
@@ -8,10 +8,11 @@ import { myCode } from "./lend.js";
 let relayUrl = "", socket = null, rig = null, lockTimer = 0;
 
 // Finished files are handed to whoever holds this id, so it has to be hard to guess.
-const clientId = store.get("anygpu_client_id") || crypto.randomUUID();
+const clientId = store.get("anygpu_client_id") || uuid();
 store.set("anygpu_client_id", clientId);
 
 export function start(relay) {
+  if (relay === relayUrl) return;
   relayUrl = relay;
   const { hostname } = new URL(relay);
   $("relay-badge").textContent = ["localhost", "127.0.0.1", "[::1]"].includes(hostname) ? "Local Relay" : "Remote Relay";
@@ -38,7 +39,7 @@ function connect(code, name) {
   leave();
   say("Connecting to the relay", "", true);
   const mine = socket = new WebSocket(relayUrl);
-  mine.onopen = () => mine.send(JSON.stringify({ type: "connect", code, name }));
+  mine.onopen = () => mine.send(JSON.stringify({ type: "connect", code, name, client_id: clientId }));
   mine.onmessage = ({ data }) => { if (mine === socket) receive(JSON.parse(data)); };
   mine.onclose = () => { // only when we didn't hang up ourselves
     if (mine !== socket) return;
@@ -74,7 +75,7 @@ function lock(seconds) {
   show();
 }
 
-const DENIED = { host_denied: "Your friend said no.", timeout: "Nobody answered within a minute. Ask for a new code.", host_offline: "Your friend’s rig went offline." };
+const DENIED = { host_denied: "Your friend said no.", closed: "They aren’t lending right now. Try again later.", timeout: "Nobody answered. Ask them to look at AnyGPU, then try again.", host_offline: "Your friend’s rig went offline." };
 
 function receive(msg) {
   switch (msg.type) {
@@ -87,7 +88,7 @@ function receive(msg) {
     case "hardware_stats": return hardware(msg);
     case "live_stats": return stats(msg);
     case "auto_pause": return pause(msg);
-    case "llm_token": case "llm_done": case "llm_error": return chat.receive(msg);
+    case "llm_queued": case "llm_token": case "llm_done": case "llm_error": return chat.receive(msg);
     case "jobs": case "job_status": case "job_log": case "job_output": case "job_output_done": return jobs.receive(msg);
   }
 }
@@ -95,6 +96,7 @@ function receive(msg) {
 function failed({ reason, strikes_left: left, retry_in: wait, id }) {
   if (reason === "no_such_output") return jobs.outputGone(id);
   if (rig) return toast(`Your friend’s rig couldn’t do that (${reason}).`);
+  if (reason === "full") return leave("That computer is full right now. Try again in a few minutes.", "amber");
   if (reason === "locked") { leave(); return lock(wait); }
   if (reason === "invalid_code") {
     leave(`That code is wrong or has expired. ${left} ${left === 1 ? "try" : "tries"} left.`, "bad");
@@ -122,6 +124,9 @@ function hardware(hw) {
     hw.gpu_temp_c != null && `${Math.round(hw.gpu_temp_c)}°C`, hw.os];
   $("rig-specs").replaceChildren(...facts.filter(Boolean).map((text) => h("span", { className: "badge", textContent: text })));
   chat.setModels(hw.ollama);
+  jobs.setRig(hw);
+  $("sub-jobs").parentElement.hidden = hw.accept_jobs === false; // an AI server only takes chats, so there's nothing to switch between
+  if (hw.accept_jobs === false && $("sub-jobs").getAttribute("aria-selected") === "true") pick("sub-ai");
   stats(hw.stats);
 }
 
@@ -142,11 +147,31 @@ function pause({ state, reason, flush_ms: ms }, quiet = false) {
 
 const boxes = [...$("otp").querySelectorAll("input")];
 const typed = () => boxes.map((box) => box.value).join("");
+let long = false; // a one-time code has 6 digits, one that stays the same has 9
+const count = () => (long ? 9 : 6);
+
+function lengthen(on) {
+  long = on;
+  for (const part of $("otp").querySelectorAll(".more")) part.hidden = !on;
+  $("otp").classList.toggle("nine", on);
+  $("digits").textContent = on ? "My code has 6 digits" : "My code has 9 digits";
+  if (!on) for (const box of boxes.slice(6)) box.value = "";
+}
+$("digits").addEventListener("click", () => { lengthen(!long); boxes.find((box) => !box.value)?.focus(); });
 
 function fill(text, focus = true) {
-  const digits = text.replace(/\D/g, "").slice(0, 6);
+  const digits = text.replace(/\D/g, "").slice(0, 9);
+  if (digits.length > 6) lengthen(true);
   boxes.forEach((box, i) => { box.value = digits[i] ?? ""; });
-  if (focus) boxes[Math.min(digits.length, 5)].focus();
+  if (focus) boxes[Math.min(digits.length, count() - 1)].focus();
+}
+
+/** A friend's link ends in #482910337. */
+export function fromLink(hash) {
+  const digits = hash.replace(/\D/g, "");
+  if (![6, 9].includes(digits.length)) return;
+  fill(digits, false);
+  (nameField.value ? $("connect") : nameField).focus();
 }
 
 boxes.forEach((box, i) => {
@@ -154,15 +179,21 @@ boxes.forEach((box, i) => {
   box.addEventListener("input", () => {
     const digits = box.value.replace(/\D/g, "");
     if (digits.length > 2) return fill(digits); // autofill puts the whole code in one box
+    if (digits.length === 2 && i === 5 && !long) return fill(typed()); // a seventh digit: it's a long code
     box.value = digits.slice(-1); // typing over a digit replaces it
     if (box.value) boxes[i + 1]?.focus();
   });
   box.addEventListener("keydown", (event) => {
     if (event.key === "Backspace" && !box.value && i) { boxes[i - 1].value = ""; boxes[i - 1].focus(); event.preventDefault(); }
     if (event.key === "ArrowLeft" && i) { boxes[i - 1].focus(); event.preventDefault(); }
-    if (event.key === "ArrowRight" && i < 5) { boxes[i + 1].focus(); event.preventDefault(); }
+    if (event.key === "ArrowRight" && i < count() - 1) { boxes[i + 1].focus(); event.preventDefault(); }
   });
-  box.addEventListener("paste", (event) => { event.preventDefault(); fill(event.clipboardData.getData("text")); });
+  box.addEventListener("paste", (event) => {
+    event.preventDefault();
+    const text = event.clipboardData.getData("text").trim();
+    if (/^https?:\/\/\S+#\d{6,9}$/.test(text)) return void window.open(text, "_blank", "noopener"); // a whole link works by itself
+    fill(text);
+  });
 });
 
 const nameField = $("my-name");
@@ -170,7 +201,7 @@ nameField.value = store.get("anygpu_name") ?? "";
 
 $("borrow").addEventListener("submit", (event) => {
   event.preventDefault();
-  if (typed().length < 6) { say("Type all 6 digits of your friend’s code.", "bad"); boxes.find((box) => !box.value).focus(); return; }
+  if (typed().length < count()) { say(`Type all ${count()} digits of your friend’s code.`, "bad"); boxes.find((box) => !box.value).focus(); return; }
   const name = nameField.value.trim();
   store.set("anygpu_name", name);
   connect(typed(), name || "A friend");
@@ -178,6 +209,7 @@ $("borrow").addEventListener("submit", (event) => {
 $("use-mine").addEventListener("click", () => {
   const code = myCode();
   if (!code) return toast("Your rig has no code to use right now.");
+  if (code.length === 6) lengthen(false);
   fill(code, false);
   $("connect").focus();
 });

@@ -4,9 +4,10 @@ Blender renders and host-approved Python scripts.
 Nothing here runs in Docker: Blender and Ollama run natively so Macs get Metal and
 NVIDIA PCs get CUDA/OptiX.
 
-Security note: the Python runner is NOT a sandbox. It strips the environment, runs in a
-throwaway temp folder with `python -I`, and enforces a timeout, but the script can still
-read the host's files. That's why every job needs the host's explicit approval.
+Security note: jobs run inside the operating system's own sandbox (see sandbox.py): no access to
+the host's files, the network or other apps. Whatever they leave in their output folder is still
+theirs, so it's opened without following links. Where there is no sandbox (Windows), Python jobs
+are refused unless the owner turns that rule off, and Blender runs with scripts disabled.
 """
 
 from __future__ import annotations
@@ -19,17 +20,22 @@ import os
 import platform
 import re
 import shutil
+import signal
+import stat
+import subprocess
 import sys
 import tempfile
 import time
 import uuid
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
-from typing import Any, Awaitable, Callable
+from typing import Any, Awaitable, BinaryIO, Callable
 
 import httpx
 import psutil
 
+from . import sandbox
 from .hardware import OLLAMA_URL
 
 LogFn = Callable[[str], Awaitable[None] | None]
@@ -46,8 +52,9 @@ class OllamaProxy:
         self._streams: set[asyncio.Task] = set()
         self._used_models: set[str] = set()
 
-    async def generate(self, model: str, prompt: str, on_token: Callable[[str, float], Awaitable[None]]) -> dict[str, Any]:
-        """Stream tokens to on_token(token, live_tps). Returns final stats.
+    async def generate(self, model: str, prompt: str, on_token: Callable[[str, float], Awaitable[None]],
+                       keep_loaded: bool = False) -> dict[str, Any]:
+        """Stream tokens to on_token(token, live_tps). Returns final stats. keep_loaded: the model stays in memory, ready for the next person.
 
         Cancelled (raises CancelledError) if evict() is called mid-stream.
         """
@@ -58,13 +65,13 @@ class OllamaProxy:
         start = time.perf_counter()
         count = 0
         final: dict[str, Any] = {}
+        body: dict[str, Any] = {"model": model, "prompt": prompt, "stream": True, **({"keep_alive": -1} if keep_loaded else {})}
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(10, read=300)) as client:
-                async with client.stream("POST", f"{self.base_url}/api/generate",
-                                         json={"model": model, "prompt": prompt, "stream": True}) as r:
+                async with client.stream("POST", f"{self.base_url}/api/generate", json=body) as r:
                     if r.status_code != 200:
-                        body = (await r.aread()).decode(errors="replace")[:300]
-                        raise RuntimeError(f"Ollama returned {r.status_code}: {body}")
+                        text = (await r.aread()).decode(errors="replace")[:300]
+                        raise RuntimeError(f"Ollama returned {r.status_code}: {text}")
                     async for line in r.aiter_lines():
                         if not line.strip():
                             continue
@@ -118,6 +125,8 @@ class OllamaProxy:
 # --------------------------------------------------------------------------- Compute jobs
 
 SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]")
+RUN_SCRIPT = "--anygpu-run-script"
+NO_LINKS = getattr(os, "O_NOFOLLOW", 0)
 
 
 def find_blender() -> str | None:
@@ -153,9 +162,48 @@ def blender_command(blender: str, blend_file: str, output_dir: str, backend: str
     return cmd
 
 
+@lru_cache(maxsize=1)
+def find_python() -> str:
+    """The Python that runs scripts. The desktop app is not a Python itself, so it looks for one that may have the
+    owner's packages (PyTorch and so on), and otherwise uses the plain one it carries."""
+    if os.environ.get("ANYGPU_PYTHON"):
+        return os.environ["ANYGPU_PYTHON"]
+    if not getattr(sys, "frozen", False):
+        return sys.executable
+    if platform.system() == "Windows":
+        found = shutil.which("python")
+        return found if found and "WindowsApps" not in found else sys.executable  # that one only opens the Microsoft Store
+    for folder in ("/Library/Frameworks/Python.framework/Versions/Current/bin", "/opt/homebrew/bin", "/usr/local/bin"):
+        if os.path.exists(f"{folder}/python3"):
+            return f"{folder}/python3"
+    return sys.executable
+
+
 def python_command(script: str) -> list[str]:
+    python = find_python()
+    if getattr(sys, "frozen", False) and python == sys.executable:
+        return [python, RUN_SCRIPT, script]  # desktop.py runs it
     # -I: isolated mode (ignores PYTHON* env vars and user site-packages); -u: unbuffered logs.
-    return [sys.executable, "-I", "-u", script]
+    return [python, "-I", "-u", script]
+
+
+@lru_cache(maxsize=1)
+def python_folders() -> list[str]:
+    """What the sandbox lets a script read so that Python can start: its own installation and packages."""
+    python = find_python()
+    if python == sys.executable:
+        if getattr(sys, "frozen", False):
+            here = Path(sys.executable).resolve()
+            return [str(here.parents[2] if here.parent.name == "MacOS" else here.parent)]  # the .app, or the program's folder
+        return [sys.prefix, sys.base_prefix]
+    out = subprocess.run([python, "-I", "-c", "import sys; print(sys.prefix); print(sys.base_prefix)"], capture_output=True, text=True, timeout=20)
+    return [*out.stdout.split("\n")[:2], os.path.dirname(os.path.realpath(python))]
+
+
+def blender_folders(blender: str) -> list[str]:
+    real = Path(blender).resolve()
+    app = next((str(parent) for parent in real.parents if parent.suffix == ".app"), None)
+    return [app or str(real.parent)]
 
 
 def stripped_env(workdir: Path, outdir: Path) -> dict[str, str]:
@@ -186,7 +234,7 @@ def dir_size(path: Path) -> int:
     for root, _, files in os.walk(path):
         for f in files:
             try:
-                total += os.path.getsize(os.path.join(root, f))
+                total += os.lstat(os.path.join(root, f)).st_size
             except OSError:
                 pass
     return total
@@ -200,7 +248,7 @@ class Job:
     owner: str  # borrower client_id, so outputs survive the borrower closing their laptop
     owner_name: str = ""
     params: dict[str, Any] = field(default_factory=dict)
-    timeout: float = 1800
+    timeout: float = 0  # seconds, 0 for no limit
     size: int = 0  # bytes of the submitted file
     state: str = "awaiting_approval"  # -> queued -> running -> done | failed | timeout | cancelled
     workdir: Path = field(default_factory=lambda: Path(tempfile.mkdtemp(prefix="anygpu-job-")))
@@ -222,10 +270,21 @@ class Job:
         return self.workdir / self.filename
 
     def outputs(self) -> list[dict[str, Any]]:
-        if not self.outdir.exists():
+        """The files the job made. Links are left out: a job could point one at the owner's files, and we aren't in its sandbox."""
+        if self.outdir.is_symlink() or not self.outdir.is_dir():
             return []
-        return [{"name": p.name, "size": p.stat().st_size}
-                for p in sorted(self.outdir.iterdir()) if p.is_file()]
+        found = [(p.name, p.lstat()) for p in sorted(self.outdir.iterdir())]
+        return [{"name": name, "size": info.st_size} for name, info in found if stat.S_ISREG(info.st_mode)]
+
+    def open_output(self, name: str) -> BinaryIO:
+        """Open one of outputs(), refusing links again in case the job swapped something in since."""
+        if self.outdir.is_symlink():
+            raise OSError("the output folder was replaced")
+        fd = os.open(self.outdir / os.path.basename(name), os.O_RDONLY | NO_LINKS | getattr(os, "O_BINARY", 0))
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            os.close(fd)
+            raise OSError("not a file")
+        return os.fdopen(fd, "rb")
 
     def public(self) -> dict[str, Any]:
         return {"id": self.id, "kind": self.kind, "filename": self.filename, "state": self.state,
@@ -241,16 +300,20 @@ class JobError(ValueError):
 
 class ComputeRunner:
     def __init__(self, backend: str = "CPU", blender_path: str | None = None,
-                 max_input_bytes: int = 200 * 2**20):
+                 max_input_bytes: int = 200 * 2**20, need_sandbox: bool = True):
+        self.need_sandbox = need_sandbox  # refuse scripts on a computer that has no sandbox
         self.backend = backend
         self.blender_path = blender_path
         self.max_input_bytes = max_input_bytes
 
     def create_job(self, request: dict[str, Any], owner: str, owner_name: str = "",
-                   default_timeout: float = 1800) -> Job:
+                   default_timeout: float = 0) -> Job:
+        """default_timeout is the owner's limit in seconds, 0 for none. The borrower can only ask for less."""
         kind = request.get("kind")
         if kind not in ("blender", "python"):
             raise JobError("kind must be 'blender' or 'python'")
+        if kind == "python" and self.need_sandbox and not sandbox.kind():
+            raise JobError("this computer has no sandbox, so it doesn't take Python scripts")
         filename = SAFE_NAME.sub("_", os.path.basename(str(request.get("filename") or "")))[:100]
         expected = ".blend" if kind == "blender" else ".py"
         if not filename.endswith(expected) or filename.startswith("."):
@@ -275,7 +338,11 @@ class ComputeRunner:
                 raise JobError("bad frame range")
             params = {"frame_start": start, "frame_end": end}
 
-        timeout = min(float(request.get("timeout") or default_timeout), default_timeout)
+        try:
+            asked = max(0.0, float(request.get("timeout") or 0))
+        except (TypeError, ValueError) as exc:
+            raise JobError("timeout must be a number") from exc
+        timeout = min((limit for limit in (asked, default_timeout) if limit), default=0)
         job = Job(id=str(request.get("id") or uuid.uuid4().hex[:12]), kind=kind, filename=filename,
                   owner=owner, owner_name=owner_name, params=params, timeout=timeout, size=len(data))
         job.outdir.mkdir(parents=True, exist_ok=True)
@@ -287,9 +354,11 @@ class ComputeRunner:
             blender = self.blender_path or find_blender()
             if not blender:
                 raise JobError("Blender isn't installed on the host")
-            return blender_command(blender, str(job.input_path), str(job.outdir), self.backend,
-                                   job.params["frame_start"], job.params["frame_end"])
-        return python_command(str(job.input_path))
+            cmd = blender_command(blender, str(job.input_path), str(job.outdir), self.backend,
+                                  job.params["frame_start"], job.params["frame_end"])
+            return sandbox.wrap(cmd, job.workdir, blender_folders(blender)) if sandbox.kind() else cmd
+        cmd = python_command(str(job.input_path))
+        return sandbox.wrap(cmd, job.workdir, python_folders()) if sandbox.kind() else cmd
 
     async def run(self, job: Job, on_log: LogFn, max_disk_bytes: int = 5 * 2**30) -> str:
         """Run the job to completion. Returns the final state.
@@ -346,13 +415,14 @@ class ComputeRunner:
         pump_task = asyncio.create_task(pump())
         disk_task = asyncio.create_task(guard_disk())
         try:
-            await asyncio.wait_for(job.proc.wait(), timeout=job.timeout)
+            await asyncio.wait_for(exited(job.proc), timeout=job.timeout or None)
         except asyncio.TimeoutError:
             job.stop_reason = "timeout"
             kill_tree(job.proc)
-            await job.proc.wait()
+            await exited(job.proc)
         finally:
             disk_task.cancel()
+            kill_group(job.proc.pid)  # anything it left running behind it
             try:
                 await asyncio.wait_for(pump_task, timeout=2)
             except (asyncio.TimeoutError, asyncio.CancelledError):
@@ -368,7 +438,7 @@ class ComputeRunner:
         elif reason == "cancel":
             job.state = "cancelled"
         elif reason == "timeout":
-            job.state, job.error = "timeout", f"killed after {job.timeout:.0f}s timeout"
+            job.state, job.error = "timeout", f"stopped at its {job.timeout:.0f} second timeout"
         elif reason == "disk_limit":
             job.state, job.error = "failed", "exceeded the host's disk limit"
         elif job.exit_code == 0:
@@ -386,6 +456,21 @@ class ComputeRunner:
     @staticmethod
     def cleanup(job: Job) -> None:
         shutil.rmtree(job.workdir, ignore_errors=True)
+
+
+async def exited(proc: asyncio.subprocess.Process) -> None:
+    """proc.wait() also waits for anything the job left running that still holds its output open. This doesn't."""
+    while proc.returncode is None:
+        await asyncio.sleep(0.03)
+
+
+def kill_group(pid: int) -> None:
+    """The job leads its own process group, so this reaches what it started even after it has quit."""
+    if platform.system() != "Windows":
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
 
 
 def kill_tree(proc: asyncio.subprocess.Process | None) -> None:

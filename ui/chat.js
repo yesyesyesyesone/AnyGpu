@@ -1,5 +1,5 @@
 // Chat with the Ollama models on the connected rig.
-import { $, h, plain, speed } from "./dom.js";
+import { $, h, plain, speed, uuid } from "./dom.js";
 
 let send = () => false, answer = null, host = "", paused = false, models = null;
 export const setSender = (fn) => { send = fn; };
@@ -52,7 +52,9 @@ function follow(change, force = false) {
 
 export function receive(msg) {
   if (!answer || msg.id !== answer.id) return;
-  if (msg.type === "llm_token") {
+  if (msg.type === "llm_queued") {
+    answer.meta.textContent = `${answer.model} · ${msg.ahead ? `${msg.ahead + 1} answers ahead of yours` : "yours is next"}`;
+  } else if (msg.type === "llm_token") {
     follow(() => {
       answer.text.append(msg.token);
       answer.meta.textContent = `${answer.model} · ${speed(msg.tps)} tok/s`;
@@ -73,7 +75,7 @@ function finish(text, bad = false) {
 
 $("ask").addEventListener("submit", (event) => {
   event.preventDefault();
-  const prompt = $("prompt").value.trim(), model = $("model").value, id = crypto.randomUUID();
+  const prompt = $("prompt").value.trim(), model = $("model").value, id = uuid();
   if (!prompt || $("send").disabled || !send({ type: "llm_request", id, model, prompt })) return;
   const text = h("div"), meta = h("footer", { textContent: `${model} · thinking` });
   answer = { id, model, text, meta };

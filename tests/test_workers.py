@@ -7,6 +7,7 @@ import os
 import pytest
 
 from host.hardware import ollama_models
+from host import sandbox
 from host.workers import ComputeRunner, JobError, OllamaProxy, blender_command
 
 
@@ -155,4 +156,107 @@ def test_path_traversal_filename_is_neutralised():
     job = runner.create_job({"kind": "python", "filename": "../../etc/evil.py", "data_b64": b64("print(1)")}, owner="sam")
     assert job.input_path.parent == job.workdir
     assert job.filename == "evil.py"
+    runner.cleanup(job)
+
+
+# ---------------------------------------------------------------- the sandbox
+
+sandboxed = pytest.mark.skipif(not sandbox.kind(), reason="this computer has no sandbox")
+
+
+def run_script(script, runner=None):
+    runner = runner or ComputeRunner()
+    job, logs = runner.create_job({"kind": "python", "filename": "a.py", "data_b64": b64(script)}, owner="sam"), []
+    state = asyncio.run(runner.run(job, logs.append))
+    return runner, job, state, logs
+
+
+@sandboxed
+def test_a_script_cannot_reach_the_owners_files_the_network_or_other_apps(tmp_path):
+    secret = tmp_path / "diary.txt"
+    secret.write_text("private")
+    script = f"""
+import os, socket, subprocess
+def attempt(name, action):
+    try: action(); print(name, "GOT OUT")
+    except Exception: print(name, "blocked")
+attempt("read", lambda: open({str(secret)!r}).read())
+attempt("list", lambda: os.listdir({str(tmp_path)!r}))
+attempt("home", lambda: os.listdir({os.path.expanduser("~")!r}))
+attempt("write", lambda: open({str(tmp_path / "new.txt")!r}, "w"))
+attempt("child", lambda: subprocess.run(["/bin/cat", {str(secret)!r}], check=True, capture_output=True))
+attempt("link", lambda: os.link({str(secret)!r}, "output/hard"))
+attempt("network", lambda: socket.create_connection(("127.0.0.1", {free_port_with_listener()}), 2))
+attempt("app", lambda: subprocess.run(["/usr/bin/osascript", "-e", 'tell application "Finder" to count windows'], check=True, capture_output=True, timeout=5))
+"""
+    runner, job, state, logs = run_script(script)
+    assert state == "done", logs
+    assert len(logs) == 8 and all(line.endswith("blocked") for line in logs), "\n".join(logs)
+    assert not (tmp_path / "new.txt").exists()
+    runner.cleanup(job)
+
+
+def free_port_with_listener():
+    import socket
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen()
+    free_port_with_listener.keep = server  # stays open for the rest of the run
+    return server.getsockname()[1]
+
+
+@pytest.mark.skipif(os.name == "nt", reason="links need special rights on Windows")
+def test_a_job_cannot_smuggle_files_out_through_links(tmp_path):
+    secret = tmp_path / "diary.txt"
+    secret.write_text("private")
+    runner, job, state, logs = run_script(f"import os\nos.symlink({str(secret)!r}, 'output/gift.txt')\nopen('output/real.txt', 'w').write('ok')")
+    assert state == "done", logs
+    assert job.outputs() == [{"name": "real.txt", "size": 2}]
+    with pytest.raises(OSError):
+        job.open_output("gift.txt")
+    assert job.open_output("real.txt").read() == b"ok"
+    runner.cleanup(job)
+
+    runner, job, state, logs = run_script(f"import os\nos.rmdir('output')\nos.symlink({str(tmp_path)!r}, 'output')")
+    assert state == "done" and job.outputs() == [], logs
+    with pytest.raises(OSError):
+        job.open_output("diary.txt")
+    assert secret.exists()
+    runner.cleanup(job)
+    assert secret.read_text() == "private"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="uses process groups")
+def test_nothing_keeps_running_after_a_job_ends():
+    import psutil
+    runner, job, state, logs = run_script("import subprocess, sys\nprint(subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(60)']).pid, flush=True)")
+    assert state == "done", logs
+    pid = int(logs[0])
+    assert not psutil.pid_exists(pid) or psutil.Process(pid).status() == psutil.STATUS_ZOMBIE
+    runner.cleanup(job)
+
+
+def test_without_a_sandbox_scripts_are_refused_unless_the_owner_says_so(monkeypatch):
+    monkeypatch.setattr(sandbox, "kind", lambda: None)
+    request = {"kind": "python", "filename": "a.py", "data_b64": b64("print(1)")}
+    with pytest.raises(JobError, match="no sandbox"):
+        ComputeRunner().create_job(request, owner="sam")
+    ComputeRunner().create_job({"kind": "blender", "filename": "a.blend", "data_b64": b64("x")}, owner="sam")
+    runner, job, state, logs = run_script("print('ran')", ComputeRunner(need_sandbox=False))
+    assert (state, logs) == ("done", ["ran"])
+
+
+def test_linux_sandbox_command():
+    """Built here, run only on Linux: no network, the folder is the only thing it can write to."""
+    cmd = sandbox.bubblewrap(["python3", "a.py"], "/tmp", ["/usr"])
+    assert cmd[0] == "bwrap" and "--unshare-all" in cmd and "--share-net" not in cmd
+    assert cmd[cmd.index("--bind") + 1] == os.path.realpath("/tmp") and cmd.count("--bind") == 1
+    assert cmd[-3:] == ["--", "python3", "a.py"]
+
+
+@pytest.mark.parametrize("owner, asked, expected", [(0, None, 0), (0, 90, 90), (3600, None, 3600), (3600, 60, 60), (3600, 7200, 3600)])
+def test_the_borrower_can_only_ask_for_less_time_and_there_can_be_no_limit(owner, asked, expected):
+    runner = ComputeRunner(need_sandbox=False)
+    job = runner.create_job({"kind": "python", "filename": "a.py", "data_b64": b64("1"), "timeout": asked}, owner="sam", default_timeout=owner)
+    assert job.timeout == expected
     runner.cleanup(job)

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Starts AnyGPU: a local relay (unless ANYGPU_RELAY points at another one) and the app window.
-#   ./start.sh            normal use
-#   ./start.sh --demo     try both sides on one computer, without pausing when you move the mouse
+# Starts AnyGPU and opens its window.
+#   ./start.sh                       normal use
+#   ./start.sh --preset ai_server    a laptop that answers AI chats for everyone, day and night
+#   ./start.sh --demo                try both sides on one computer, without pausing when you move the mouse
 set -euo pipefail
 cd "$(dirname "$0")"
 
 PORT="${ANYGPU_PORT:-8765}"
-RELAY_PORT="${ANYGPU_RELAY_PORT:-8766}"
-RELAY="${ANYGPU_RELAY:-ws://127.0.0.1:${RELAY_PORT}/ws}"
 URL="http://localhost:${PORT}"
 PIDS=()
 
@@ -56,13 +55,7 @@ if healthy "$PORT"; then
   exit 1
 fi
 
-if [ -z "${ANYGPU_RELAY:-}" ] && ! healthy "$RELAY_PORT"; then
-  PORT="$RELAY_PORT" HOST=127.0.0.1 "$PY" -m relay.server >"${TMPDIR:-/tmp}/anygpu-relay.log" 2>&1 &
-  PIDS+=($!)
-  wait_for "$RELAY_PORT" relay
-fi
-
-"$PY" -m ui.server --relay "$RELAY" --port "$PORT" "$@" &
+"$PY" -m ui.server --port "$PORT" "$@" &
 APP=$!
 PIDS+=("$APP")
 wait_for "$PORT" app

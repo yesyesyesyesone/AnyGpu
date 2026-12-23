@@ -1,15 +1,15 @@
 // Gaming PC on the home page. It faces forward and stays put; drag, flick, or use the arrow keys to spin it, and it turns back to the front.
-// Scrolling down, zooming out, or clicking the words under it opens it: the graphics card and the SSD come to the front,
+// Scrolling down, zooming out, or clicking the words under it opens it: five parts come to the front, each over its own words,
 // and everything else slides off the sides of the screen.
 // The model is web/gaming-pc.glb.gz, made by models/gaming-pc/web.py from models/gaming-pc/gaming-pc.blend (1 unit = 100 mm).
 // Until the canvas is .ready the page shows a still picture of the PC, so any failure in here leaves that up.
-// The page's CSS says where the PC sits, by where it puts that picture, and where the card and the SSD go (the <i> in each .part).
+// The page's CSS says where the PC sits, by where it puts that picture, and where the five parts go (the <i> in each .part).
 import * as THREE from "./three-0.180.0/three.module.min.js";
 import { GLTFLoader } from "./three-0.180.0/GLTFLoader.js";
 
 const REST = { tilt: 0.1, yaw: 0 };        // facing forward, seen from slightly above, radians (gaming-pc.webp shows the same)
 const FRAME = { width: 6.2, height: 6.1 }; // the least scene that must stay in view: the PC is 5.1 wide, 4.9 tall, 3.1 deep
-const LOOK = { light: { exposure: 1.15, env: 0.9 }, dark: { exposure: 1.15, env: 0.9 } };
+const LOOK = { light: { exposure: 1.15, env: 0.9, open: 1.15 }, dark: { exposure: 1.15, env: 0.9, open: 2.1 } }; // open: the exposure for the parts on their own, black on black in dark mode
 const MAX_DPR = 2, MAX_STEP = 0.05, FRICTION = 1.9, FAN_SPEED = 3.2, KEY_TURN = 0.2, MAX_FLICK = 9;
 const BACK_AFTER = 0.8, BACK_SPEED = 2.5;  // seconds after letting go until it turns back to the front, and how briskly
 const SLOW_FRAME = 0.045, SLOW_LIMIT = 40; // under 22 fps for this many frames, draw fewer pixels
@@ -17,20 +17,21 @@ const SLOW_FRAME = 0.045, SLOW_LIMIT = 40; // under 22 fps for this many frames,
 const UNLIT = { rgb: [0.2, 0, 0.45], rgb_soft: [0.2, 0, 0.45], rgb_blade: [0.09, 0, 0.35], coolant: [0.55, 0, 0.15] };
 
 // Opening it. after: when a part starts to move, so what sits in front goes first. lift: how far it comes towards the visitor to clear the case,
-// or, below 0, how far it backs away. The two that stay have a turn: how they are held up to be seen (tilt, yaw, roll).
+// or, below 0, how far it backs away. Those that stay have a turn: how they are held up to be seen (tilt, yaw, roll).
 // The others have a side to leave by, -1 left or 1 right. The memory leaves on its board, and the power supply in the case.
 const PARTS = {
   Card: { turn: [-0.7, 0.3, 0], after: 0.08, lift: 4 },
   SSD: { turn: [-0.5, 0.3, 0], after: 0.2, lift: 3.5 },
-  Radiator: { side: -1, after: 0, lift: 2.6 },
+  Radiator: { turn: [-0.75, -0.3, 0], after: 0, lift: 4 },
   Pump: { side: 1, after: 0.03, lift: 2.6 },
   Cooler: { side: -1, after: 0.1, lift: 2.6 },
-  Fans: { side: 1, after: 0.14, lift: 2.6 },
-  Motherboard: { side: -1, after: 0.24, lift: 2.4 },
+  Fans: { turn: [0.12, -0.4, Math.PI / 2], after: 0.14, lift: 3 },
+  Motherboard: { turn: [0.12, 0.4, 0], after: 0.24, lift: 3.5 },
   Case: { side: 1, after: 0.32, lift: -4 },
 };
 const SSD_HOME = [-0.385, -0.175, 0];      // from the middle of the motherboard: under its metal cover, where nobody sees it until it comes out
 const CABLES = { after: 0.3, depth: 1.7 }; // the loose cables pull back through the case wall, done by this share of the move
+const HOT = 76, COOL = 70, WARM_UP = 1.3, COOL_DOWN = 1; // °C, and °C per second: host/daemon.py stops work over 75 and starts it again at 70
 const FLIGHT = 0.6;                        // the share of the whole move that one part's own trip takes
 const OPEN_OVER = 1.1;                     // screens of scrolling from together to open
 const FOLLOW = 7, MAX_GROW = 4, PINCH = 4; // how tightly parts follow the scroll; the most a small part is enlarged; pixels scrolled per pinch step
@@ -142,21 +143,20 @@ function draw() {
 
 function applyTheme() {
   const look = LOOK[root.dataset.theme] ?? LOOK.light;
-  renderer.toneMappingExposure = look.exposure;
   scene.environmentIntensity = look.env;
   wake();
 }
 
 // ---- opening it
 let cables = null, cablesHome = 0;
-const parts = [];                          // { name, node, home, grip, ...PARTS[name] }, and for the two that stay { slot, held, up, at, grow, pick }
+const parts = [];                          // { name, node, home, grip, ...PARTS[name] }, and for those that stay { slot, held, up, at, grow, pick }
 const stage = { near: null, far: null };   // the camera's distance and the box it frames, in canvas pixels: together, and open
-let apart = 0, grabbed = null;             // 0 together, 1 open; and which of the two the visitor is turning, null for both
+let apart = 0, grabbed = null;             // 0 together, 1 open; and which part the visitor is turning, null for all
 const smooth = (x) => { x = THREE.MathUtils.clamp(x, 0, 1); return x * x * x * (x * (x * 6 - 15) + 10); };
 const mix = THREE.MathUtils.lerp, away = (tall) => tall / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
 const scrolled = () => -show.getBoundingClientRect().top / innerHeight, longest = () => (show.offsetHeight - hero.offsetHeight) / innerHeight; // both in screens
 
-function measure(view, box) { // reads the page's layout: where the PC goes, and where the card and the SSD go
+function measure(view, box) { // reads the page's layout: where the PC goes, and where the parts go
   const tall = Math.max(FRAME.height, (FRAME.width * box.height) / box.width);
   stage.near = { x: box.left - view.left, y: box.top - view.top, w: box.width, h: box.height, z: away(tall) };
   if (!parts.length) return;
@@ -184,6 +184,8 @@ function place() { // puts the camera and every part where the scroll says
   camera.aspect = w / h;
   camera.setViewOffset(w, h, -x, -y, far.w, far.h); // frame that box, but draw the whole canvas around it, so a flicked PC is never cut off
   shared.apart.value = back;
+  const look = LOOK[root.dataset.theme] ?? LOOK.light;
+  renderer.toneMappingExposure = mix(look.exposure, look.open, back);
   const pulled = smooth(apart / CABLES.after);
   cables.position.z = cablesHome - pulled * CABLES.depth / cables.parent.userData.unit;
   cables.visible = pulled < 1;
@@ -268,7 +270,7 @@ const step3 = new THREE.Quaternion(), front = new THREE.Quaternion().setFromAxis
 const held = front.clone();                  // how the PC is turned right now
 let idle = 0, fans = [];
 
-function turn(x, y) { // about the screen's axes, so the PC always follows the hand. Once open, the card and the SSD turn on their own spots
+function turn(x, y) { // about the screen's axes, so the PC always follows the hand. Once open, each part turns on its own spot
   held.premultiply(step3.setFromAxisAngle(X, x)).premultiply(step3.setFromAxisAngle(Y, y)).normalize();
 }
 const perPixel = () => Math.PI / THREE.MathUtils.clamp(innerWidth * 0.55, 260, 800);
@@ -330,6 +332,21 @@ canvas.addEventListener("keydown", (e) => {
   wake();
 });
 
+// ---- the heat limit, shown by the fans: the card warms up, borrowed work stops, the fans slow down while it cools, and work starts again
+const heat = document.querySelector(".heat"), [degrees, bar, doing] = ["b", "s", "em"].map((part) => heat.querySelector(part));
+let temp = COOL, working = true, blow = 1; // blow: how fast the fans turn, 0 to 1
+function warm(step) {
+  if (apart < 0.85) [temp, working] = [COOL, true]; // starts over each time the PC is opened
+  else temp += step * (working ? WARM_UP : -COOL_DOWN);
+  if (temp >= HOT) working = false;
+  else if (temp <= COOL) working = true;
+  blow = mix(working ? 1 : 0, blow, Math.exp(-step * (working ? 2 : 0.8)));
+  const words = [`${Math.floor(temp)}°C`, working ? "Working" : "Work stopped"];
+  if (degrees.textContent !== words[0]) degrees.textContent = words[0];
+  if (doing.textContent !== words[1]) doing.textContent = words[1];
+  bar.style.transform = `scaleX(${THREE.MathUtils.clamp((temp - 40) / (HOT - 40), 0, 1)})`;
+}
+
 // ---- frame loop
 let frame = 0, last = 0, lost = false, onScreen = true;
 function tick(now) {
@@ -346,7 +363,10 @@ function tick(now) {
     idle += step;
   }
   if (!gripped && !still && idle >= BACK_AFTER) held.slerp(front, 1 - Math.exp(-step * BACK_SPEED));
-  if (!still) for (const [fan, way] of fans) fan.rotateY(step * FAN_SPEED * way);
+  if (!still) {
+    warm(step);
+    for (const [fan, way] of fans) fan.rotateY(step * FAN_SPEED * blow * way);
+  }
   slow = Math.max(0, slow + (gap > SLOW_FRAME && gap < 0.25 ? 1 : -1));
   if (slow > SLOW_LIMIT && sharpness > 1) {
     sharpness -= 0.5;
@@ -463,7 +483,7 @@ for (const [name, { turn: angles, ...how }] of Object.entries(PARTS)) {
   if (angles) {
     const up = new THREE.Quaternion().setFromEuler(new THREE.Euler(...angles));
     const held = new THREE.Box3().setFromCenterAndSize(spare.set(0, 0, 0), size).applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(up)).getSize(new THREE.Vector3()); // its size as it is held up
-    Object.assign(part, { up, held, at: new THREE.Vector3(), grow: 1, slot: document.querySelector(`[data-part="${name}"] i`) });
+    Object.assign(part, { up, held, at: new THREE.Vector3(), grow: 1, slot: document.querySelector(`[data-part="${name}"] > i`) });
   }
   parts.push(part);
 }

@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>AnyGPU: borrow a friend’s GPU</title>
-  <meta name="description" content="Run AI models and Blender renders on a friend’s computer with a 6-digit code.">
+  <meta name="description" content="Use a friend’s gaming PC from your laptop for AI chat, Blender renders and Python scripts. Free, with every job in a sandbox on Mac and Linux.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="AnyGPU: borrow a friend’s GPU">
-  <meta property="og:description" content="Run AI models and Blender renders on a friend’s computer with a 6-digit code.">
+  <meta property="og:description" content="Use a friend’s gaming PC from your laptop for AI chat, Blender renders and Python scripts. Free, with every job in a sandbox on Mac and Linux.">
   <!-- Link previews only work with full addresses. Change both if the site moves. -->
   <meta property="og:url" content="https://yesyesyesyesone.github.io/AnyGpu/">
   <meta property="og:image" content="https://yesyesyesyesone.github.io/AnyGpu/share.jpg">
@@ -106,7 +106,7 @@
       display: flex; align-items: center; justify-content: center; gap: 8px;
       height: 46px; padding: 0 20px; border-radius: 10px;
       box-shadow: inset 0 0 0 1.5px var(--ink); color: var(--ink); text-decoration: none; white-space: nowrap;
-      font: 600 16px/1 var(--text);
+      font: 600 16px/1 var(--text); text-shadow: none;
       transition: opacity 160ms ease, transform 160ms ease;
     }
     .actions a.main { background: var(--ink); color: var(--bg); box-shadow: none; -webkit-user-select: none; user-select: none; }
@@ -139,17 +139,22 @@
     #motion { position: absolute; right: calc(var(--side) - 11px); bottom: calc(var(--foot) - 11px); }
     .pitch, .hint { transition: opacity 300ms ease, visibility 300ms; }
     .hero.apart .pitch, .hero.apart .hint { opacity: 0; visibility: hidden; }
-    /* The PC opened up: the graphics card and the SSD, each over its own words. gpu.js puts them into the <i>s. */
-    .parts { position: absolute; inset: 64px 0 0; padding: clamp(16px, 4vh, 40px) var(--side) clamp(20px, 4vh, 40px); display: flex; flex-direction: column; gap: clamp(12px, 3vh, 32px); }
-    .part { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; text-shadow: var(--halo); }
-    .part:first-child { flex-grow: 1.35; }
-    .part i { flex: 1; min-height: 0; margin-bottom: clamp(8px, 2vh, 20px); }
-    .part + .part i { margin-inline: 14%; } /* the SSD is the smaller one */
-    .part h2 { margin: 0 0 6px; font-size: var(--small); }
+    /* The PC opened up: five parts, each over its own words. gpu.js puts them into the <i>s. */
+    .parts { position: absolute; inset: 64px 0 0; padding: clamp(16px, 4vh, 40px) var(--side) clamp(20px, 4vh, 40px); display: grid; grid-template: 1.25fr 1fr 1fr / 1fr 1fr; gap: clamp(12px, 2.6vh, 28px) clamp(16px, 2.6vw, 40px); }
+    .part { min-width: 0; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; text-shadow: var(--halo); }
+    .part:first-child { grid-column: 1 / -1; }
+    .part > i { flex: 1; min-height: 0; margin-bottom: clamp(6px, 1.4vh, 14px); }
+    .heat { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; font: 400 var(--small)/1.3 var(--text); }
+    .heat b { width: 3em; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .heat span { flex: 0 1 110px; height: 4px; border-radius: 2px; background: var(--line); }
+    .heat s { display: block; height: 100%; border-radius: 2px; background: var(--ink); transform-origin: left; }
+    .heat em { color: var(--soft); font-style: normal; white-space: nowrap; }
+    .part h2 { margin: 0 0 4px; font-size: var(--small); }
     .part h2 b { margin: 0; font-size: 22px; line-height: 1.3; }
     .part p { margin: 0; max-width: 36em; text-wrap: pretty; }
+    .part + .part p { font-size: 15px; line-height: 1.45; }
     .part a { color: inherit; font-weight: 600; text-underline-offset: 3px; pointer-events: auto; }
-    .part h2, .part p { transition: opacity 350ms ease, visibility 350ms; }
+    .part > :not(i) { transition: opacity 350ms ease, visibility 350ms; }
     .hero:not(.open) .part > :not(i) { opacity: 0; visibility: hidden; }
     #motion { transition: right 300ms ease; }
     .hero.apart #motion { right: max(0px, var(--side) / 2 - 22px); } /* into the margin, clear of the words */
@@ -199,10 +204,20 @@
     .ours > :first-child { border-radius: 12px 0 0 12px; box-shadow: -24px 0 var(--tint); }
     .ours > :last-child { border-radius: 0 12px 12px 0; box-shadow: 24px 0 var(--tint); }
 
-    #safety { min-height: 60svh; } /* tall enough to light its tab on any screen */
-    .risk { max-width: 34em; }
-    #safety dl { margin-top: clamp(32px, 6vh, 56px); max-width: 1100px; }
-    #safety dl > div { grid-template-columns: 14em 1fr; }
+    .split { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px clamp(32px, 5vw, 88px); align-items: center; }
+    .split h3 { margin-top: clamp(28px, 5vh, 44px); }
+    .screens { display: flex; align-items: flex-end; justify-content: center; gap: clamp(12px, 2vw, 28px); }
+    .screens img { flex: 783 1 0; min-width: 0; height: auto; border-radius: 12px; box-shadow: 0 0 0 1px var(--line); filter: grayscale(1); } /* the page has no color, so its pictures have none */
+    .screens img:nth-child(n + 3) { flex-grow: 520; }
+    #download { min-height: 60svh; } /* tall enough to light its tab on any screen */
+    #download .after { margin-top: 24px; }
+    #download .rows > li { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); } /* room for the command on one line */
+    #download .rows p { margin-top: 14px; }
+    #download code { font: 400 0.9em/1.5 ui-monospace, Menlo, Consolas, monospace; }
+    .command { display: flex; align-items: stretch; width: fit-content; max-width: 100%; border-radius: 10px; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--ink); text-shadow: none; overflow: hidden; }
+    .command code { min-width: 0; padding: 12px 16px; overflow-wrap: anywhere; }
+    .command button { flex: none; width: 84px; border: 0; background: var(--ink); color: var(--bg); font: 600 16px/1 var(--text); cursor: pointer; }
+    .command button:focus-visible { outline-offset: -5px; outline-color: var(--bg); }
 
     footer {
       display: flex; flex-wrap: wrap; gap: 12px 28px;
@@ -220,7 +235,7 @@
     }
     @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
     @media (prefers-reduced-motion: reduce) {
-      .tabs a, .out, .actions a, .hint, .drag, .pitch, .part h2, .part p, #motion { transition: none !important; }
+      .tabs a, .out, .actions a, .hint, .drag, .pitch, .part > *, #motion { transition: none !important; }
       .cue svg { animation: none; }
       #motion { display: none; } /* already still */
     }
@@ -236,8 +251,10 @@
     }
     @media (max-aspect-ratio: 23/20) { .hero.apart #motion { right: calc(var(--side) - 11px); bottom: auto; top: calc(var(--top) + 8px); } } /* the words fill the bottom */
     @media (min-aspect-ratio: 23/20) { /* wide screens: side by side */
-      .parts { flex-direction: row; gap: clamp(24px, 5vw, 72px); }
-      .part + .part i { margin-inline: 0; }
+      .parts { grid-template: 1.2fr 1fr / repeat(4, 1fr); }
+      .part:first-child { display: grid; grid-template: "pic title" 1fr "pic text" 1fr / 1.25fr 1fr; column-gap: clamp(16px, 2.6vw, 40px); } /* the card stands beside its words */
+      .part:first-child > i { grid-area: pic; margin: 0; }
+      .part:first-child h2 { align-self: end; }
     }
     @media (min-width: 1000px) and (min-height: 561px) and (min-aspect-ratio: 23/20) { /* big ones: the parts stay on the right while the feature list scrolls up on the left */
       :root:not([data-flat]) .tour { display: grid; }
@@ -245,8 +262,7 @@
       .show::after { display: none; } /* the list is what makes it long enough */
       :root:not([data-flat]) #features { position: relative; box-sizing: border-box; width: 44%; margin-top: 140svh; padding-right: 0; }
       :root:not([data-flat]) #features .two { grid-template-columns: 100%; row-gap: 44px; }
-      .parts { left: 50%; flex-direction: column; gap: clamp(12px, 3vh, 32px); }
-      .part + .part i { margin-inline: 14%; }
+      .parts { left: 50%; grid-template: 1.15fr 1fr 1fr / 1fr 1fr; }
     }
     @media (max-width: 700px) and (max-aspect-ratio: 23/20) { /* phones: the links get their own row, and only that row stays */
       .bar { --tall: 100px; --gap: 0px; top: -56px; flex-wrap: wrap; }
@@ -277,12 +293,19 @@
       .part h2 { margin: 0; }
       .part h2 b { font-size: 18px; }
       .part p { font-size: 13px; line-height: 1.35; }
+      .part + .part :is(h2 b) { font-size: 15px; }
+      .part + .part p, .heat span { display: none; }
     }
+    @media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } .screens { max-width: 640px; } }
+    @media (max-height: 760px) and (min-width: 1000px) { .part + .part p { display: none; } }
     @media (max-width: 760px) {
       section { padding-top: 72px; scroll-margin-top: 28px; }
-      .rows > li, .setup, .two, dl > div, #safety dl > div { grid-template-columns: 100%; }
+      .rows > li, #download .rows > li, .setup, .two, .split, dl > div { grid-template-columns: 100%; }
       .rows > li { row-gap: 10px; }
-      .part p { font-size: 15px; line-height: 1.45; }
+      .part p, .part + .part p { font-size: 14px; line-height: 1.4; }
+      .part + .part h2 b { font-size: 17px; }
+      .heat { gap: 6px; }
+      .part + .part p { display: none; } /* the list below says it too */
       /* The table becomes a list: one block per tool, with the column names in front. */
       thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       tr { display: block; padding: 18px 0; border-bottom: 1px solid var(--line); }
@@ -299,9 +322,9 @@
       .actions a { gap: 6px; padding: 0 clamp(10px, 7.4vw - 14px, 18px); font-size: 15px; }
     }
     @media (pointer: coarse), (max-width: 900px) { .zoom { display: none; } } /* touch screens can't zoom out past the page, and narrow windows have no room for it */
-    @media (max-width: 380px) { .tabs { font-size: 13px; } .tabs .out { display: none; } }
+    @media (max-width: 400px) { .tabs { font-size: 13px; } }
     @media (max-width: 359px) {
-      .tabs a[target] { display: none; } /* GitHub is on the main button too */
+      .tabs a:first-child { display: none; } /* Features comes right after the first screen anyway */
       .actions a { font-size: 14px; }
     }
     @media (max-width: 340px), (max-width: 600px) and (max-height: 340px) { /* smallest phones: both buttons on one row */
@@ -321,11 +344,9 @@
     <nav class="tabs" aria-label="Main">
       <a href="#features">Features</a>
       <a href="#how-it-works">How It Works</a>
-      <a href="#compare">Compare</a>
-      <a href="#safety">Safety</a>
-      <a href="https://github.com/yesyesyesyesone/AnyGpu" target="_blank" rel="noopener" aria-label="GitHub (opens in a new tab)">GitHub
-        <svg class="out" width="9" height="9" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg>
-      </a>
+      <a href="#ai-server">AI Server</a>
+      <a href="#sandbox">Sandbox</a>
+      <a href="#download">Download</a>
     </nav>
     <button id="theme" class="tool" type="button" aria-label="Switch between light and dark">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -340,14 +361,12 @@
     <div class="hero">
       <div class="pitch">
         <h1><b>Borrow</b> a Friend’s GPU</h1>
-        <p class="promise">Run AI models and Blender renders on their computer with a 6-digit code.</p>
+        <p class="promise">A gaming PC sits idle most of the day. AnyGPU lets your laptop use one for AI chat, Blender renders and Python scripts.</p>
         <div class="actions">
-          <a class="main" href="https://github.com/yesyesyesyesone/AnyGpu" target="_blank" rel="noopener" aria-label="View on GitHub (opens in a new tab)">View on GitHub
-            <svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg>
-          </a>
+          <a class="main" href="#download">Download AnyGPU</a>
           <a href="#how-it-works">See How It Works</a>
         </div>
-        <p class="note">Free<span class="where"> on Mac, Windows and Linux</span>. <a href="#safety">Only lend to people you trust.</a></p>
+        <p class="note">Free<span class="where"> on Mac, Windows and Linux</span>. <a href="#sandbox">Jobs run in a sandbox.</a></p>
       </div>
       <canvas id="gpu" tabindex="0" role="img" aria-label="3D model of a gaming PC with an RTX 5090. Drag it, or use the arrow keys, to spin it, and scroll down to open it."></canvas>
       <img id="still" src="gaming-pc.webp?v=4" alt="Gaming PC with an RTX 5090">
@@ -363,8 +382,21 @@
           <p>It stays in your friend’s computer and runs your AI chats, Blender renders and Python scripts from there.</p>
         </div>
         <div class="part" data-part="SSD"><i></i>
-          <h2>SSD <b>A Folder for Each Job</b></h2>
-          <p>Every render and script runs in its own temporary folder, deleted within a day of finishing. <a href="#safety">It isn’t a sandbox.</a></p>
+          <h2>SSD <b>A Sandbox for Every Job</b></h2>
+          <p>On Mac and Linux, a job can’t read your files or go online. <a href="#sandbox">See how</a></p>
+        </div>
+        <div class="part" data-part="Fans"><i></i>
+          <div class="heat" aria-hidden="true"><b>75°C</b><span><s></s></span><em>Work stopped</em></div>
+          <h2>Fans <b>Work Stops Over 75°C</b></h2>
+          <p>Your fans slow down until your NVIDIA card is cool again.</p>
+        </div>
+        <div class="part" data-part="Motherboard"><i></i>
+          <h2>Motherboard <b>Up to 25 People at Once</b></h2>
+          <p>Share one code, and your computer is their AI server. <a href="#ai-server">See the AI server</a></p>
+        </div>
+        <div class="part" data-part="Radiator"><i></i>
+          <h2>Radiator <b>Quiet Hours</b></h2>
+          <p>Pick when nobody can borrow, so it stays silent while you sleep.</p>
         </div>
       </div>
       <button id="motion" class="tool" type="button" aria-label="Pause the animation">
@@ -387,16 +419,17 @@
             <div><dt>Python</dt><dd>Run a script on their computer and get its files back.</dd></div>
             <div><dt>Live numbers</dt><dd>See how fast the AI writes, how your job is going, and what you save.</dd></div>
             <div><dt>Close your laptop</dt><dd>Renders and scripts keep going, and the files wait a day for you.</dd></div>
-            <div><dt>Works from</dt><dd>Mac, Windows, Linux, or even a Chromebook.</dd></div>
+            <div><dt>Works from</dt><dd>Any browser on the same Wi‑Fi, even on a phone or a Chromebook.</dd></div>
           </dl>
         </div>
         <div>
           <h3>When you lend</h3>
           <dl>
-            <div><dt>You say yes first</dt><dd>You allow each friend, then each render and script.</dd></div>
+            <div><dt>You say yes first</dt><dd>You allow each friend, then each render and script. You can open it up more if you like.</dd></div>
             <div><dt>You come first</dt><dd>Touch your mouse or open a popular game, and borrowed work stops to free your GPU.</dd></div>
-            <div><dt>Heat limit</dt><dd>If your NVIDIA card goes over 75°C, work stops until it cools down.</dd></div>
-            <div><dt>Job limits</dt><dd>A job is stopped after 30 minutes, or if it fills 5 GB of your disk.</dd></div>
+            <div><dt>Heat limit</dt><dd>If your NVIDIA card goes over 75°C, work stops and the fans slow down until it’s at 70°C.</dd></div>
+            <div><dt>Job limits</dt><dd>A job can run for 8 hours, or as long as you choose. It’s stopped if it fills 5 GB of your disk.</dd></div>
+            <div><dt>Sandbox</dt><dd>On Mac and Linux, renders and scripts can’t read your files or go online.</dd></div>
             <div><dt>Quiet Hours</dt><dd>Pick the hours when nobody can borrow.</dd></div>
             <div><dt>Panic Kick</dt><dd>One button disconnects your friend, stops their work and deletes their files.</dd></div>
             <div><dt>Works on</dt><dd>A Mac with an Apple chip, or Windows or Linux with an NVIDIA card.</dd></div>
@@ -412,7 +445,7 @@
         <ol class="rows" role="list">
           <li>
             <span class="sign" aria-hidden="true">482 910</span>
-            <p><strong>Your friend starts AnyGPU and sends you the code.</strong> It works once, and a new one appears every 60 seconds.</p>
+            <p><strong>Your friend opens AnyGPU and sends you the code.</strong> It works once and lasts 10 minutes.</p>
           </li>
           <li>
             <span class="sign" aria-hidden="true">482 9<i></i></span>
@@ -420,14 +453,60 @@
           </li>
           <li>
             <span class="sign" aria-hidden="true">Allow</span>
-            <p><strong>Your friend clicks Allow.</strong> Your job runs on their GPU, and the results come back to you.</p>
+            <p><strong>Your friend clicks Allow.</strong> Your work runs on their GPU, and the results come back to you.</p>
           </li>
         </ol>
         <div class="setup">
-          <h3>Before your first time</h3>
+          <h3>Near each other, or far apart</h3>
           <div>
-            <p>You each need AnyGPU. Get it from GitHub and run <code>./start.sh</code>, which opens the window where you lend or borrow. <a href="https://github.com/yesyesyesyesone/AnyGpu#quickstart-1-command" target="_blank" rel="noopener" aria-label="Read the setup steps (opens in a new tab)">Read the setup steps<svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a></p>
-            <p>The code travels through a small server called a relay. It starts out on your own computer, where your friend can’t reach it, so one of you has to put it online first. <a href="https://github.com/yesyesyesyesone/AnyGpu#connecting-two-computers-over-the-internet" target="_blank" rel="noopener" aria-label="Read the relay steps (opens in a new tab)">Read the relay steps<svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a></p>
+            <p><strong>On the same Wi‑Fi:</strong> your friend turns on Share on My Wi‑Fi and sends you a link. It opens in any browser, so you install nothing.</p>
+            <p><strong>Anywhere else:</strong> you need a relay, a small server that passes messages between you. One of you puts it online once, and then the link works from everywhere. <a href="https://github.com/yesyesyesyesone/AnyGpu#connecting-two-computers-over-the-internet" target="_blank" rel="noopener" aria-label="Read the relay steps (opens in a new tab)">Read the relay steps<svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="ai-server">
+        <h2><b>24/7 AI Server</b> One Computer, Up to 25 People</h2>
+        <div class="split">
+          <div>
+            <p>Leave a gaming PC or a laptop plugged in, and your friends can chat with the AI models on it day and night. They open your link in a browser and start typing. Two people get answers at a time, and everyone else waits in line.</p>
+            <h3>Pick how you share</h3>
+            <dl>
+              <div><dt>One Friend</dt><dd>You say yes to each person and each job. A new code every time.</dd></div>
+              <div><dt>24/7 AI Server</dt><dd>Up to 25 people, one code that stays the same, AI chat only.</dd></div>
+              <div><dt>While I Sleep</dt><dd>Open from 11 pm to 8 am. Friends you’ve allowed come back without asking.</dd></div>
+              <div><dt>Render Box</dt><dd>Five friends share it for long renders and scripts, with no time limit.</dd></div>
+            </dl>
+          </div>
+          <div class="screens">
+            <img class="on-light" src="app-share-light.webp" width="1233" height="1574" loading="lazy" alt="The AnyGPU app with 24/7 AI Server picked, a code that stays the same, and a link to share.">
+            <img class="on-dark" src="app-share-dark.webp" width="1233" height="1574" loading="lazy" alt="The AnyGPU app with 24/7 AI Server picked, a code that stays the same, and a link to share.">
+            <img class="on-light" src="app-join-light.webp" width="780" height="1500" loading="lazy" alt="The same link opened in a phone’s browser, with the code filled in and a Connect button.">
+            <img class="on-dark" src="app-join-dark.webp" width="780" height="1500" loading="lazy" alt="The same link opened in a phone’s browser, with the code filled in and a Connect button.">
+          </div>
+        </div>
+      </section>
+
+      <section id="sandbox">
+        <h2><b>Sandbox</b> A Borrowed Job Can’t Touch Your Stuff</h2>
+        <div class="two">
+          <div>
+            <h3>A job can’t</h3>
+            <dl>
+              <div><dt>Read your files</dt><dd>Your documents, photos and saved passwords are out of reach.</dd></div>
+              <div><dt>Go online</dt><dd>It can’t send anything out, or reach other devices on your Wi‑Fi.</dd></div>
+              <div><dt>Use your apps</dt><dd>It can’t open, control or look into anything else you’re running.</dd></div>
+              <div><dt>Stick around</dt><dd>When it ends, everything it started is stopped. Its folder is deleted within a day.</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h3>What to know</h3>
+            <dl>
+              <div><dt>Mac and Linux</dt><dd>Every render and script runs in the sandbox. On Linux, install bubblewrap first.</dd></div>
+              <div><dt>Windows</dt><dd>There’s no sandbox yet, so scripts are refused. AI chat and Blender still work.</dd></div>
+              <div><dt>You still say yes</dt><dd>You allow each render and script yourself. No sandbox is perfect, so lend to people you trust.</dd></div>
+              <div><dt>When you borrow</dt><dd>Your friend can see the prompts and files you send. So can whoever runs the relay, and Wi‑Fi links aren’t encrypted.</dd></div>
+            </dl>
           </div>
         </div>
       </section>
@@ -440,7 +519,7 @@
             <tr role="row"><th role="columnheader" scope="col">Tool</th><th role="columnheader" scope="col">Best for</th><th role="columnheader" scope="col">Cost</th><th role="columnheader" scope="col">The catch</th></tr>
           </thead>
           <tbody role="rowgroup">
-            <tr role="row" class="ours"><th role="rowheader" scope="row">AnyGPU</th><td role="cell" data-label="Best for">Borrowing a friend’s GPU for AI, Blender and scripts</td><td role="cell" data-label="Cost">Free</td><td role="cell" data-label="The catch">Their computer has to be on, and you need a relay</td></tr>
+            <tr role="row" class="ours"><th role="rowheader" scope="row">AnyGPU</th><td role="cell" data-label="Best for">Borrowing a friend’s GPU for AI, Blender and scripts</td><td role="cell" data-label="Cost">Free</td><td role="cell" data-label="The catch">Their computer has to be on, and outside your Wi‑Fi you need a relay</td></tr>
             <tr role="row"><th role="rowheader" scope="row">Exo</th><td role="cell" data-label="Best for">Running one big AI model across your own devices</td><td role="cell" data-label="Cost">Free</td><td role="cell" data-label="The catch">AI models only, on your own network</td></tr>
             <tr role="row"><th role="rowheader" scope="row">Parsec</th><td role="cell" data-label="Best for">Playing or working on another computer’s screen</td><td role="cell" data-label="Cost">Free for personal use</td><td role="cell" data-label="The catch">It shares a screen, so it can’t run jobs in the background</td></tr>
             <tr role="row"><th role="rowheader" scope="row">Vast.ai and Salad</th><td role="cell" data-label="Best for">Renting lots of GPUs</td><td role="cell" data-label="Cost">Priced by the hour</td><td role="cell" data-label="The catch">The computers belong to strangers</td></tr>
@@ -448,15 +527,32 @@
         </table>
       </section>
 
-      <section id="safety">
-        <h2><b>Safety</b> Only Lend to People You Trust</h2>
-        <p class="risk">When you lend your GPU, your friend can run their own code on your computer. It runs in a temporary folder, but that folder is not a sandbox. A script can still read your files.</p>
-        <dl>
-          <div><dt>You say yes first</dt><dd>You allow each person, then each render and script. Once someone is in, AI chats don’t ask again.</dd></div>
-          <div><dt>Codes don’t last</dt><dd>Each one works once and runs out after 60 seconds.</dd></div>
-          <div><dt>Blender files</dt><dd>Scripts hidden in a .blend file don’t start by themselves.</dd></div>
-          <div><dt>When you borrow</dt><dd>Your friend can see the prompts and files you send. So can whoever runs the relay, so use one that you or your friend set up.</dd></div>
-        </dl>
+      <section id="download">
+        <h2><b>Download</b> Free for Mac, Windows and Linux</h2>
+        <ol class="rows" role="list">
+          <li>
+            <span class="sign">Mac</span>
+            <div>
+              <div class="command"><code id="mac-command">curl -fsSL https://yesyesyesyesone.github.io/AnyGpu/install.sh | sh</code><button id="copy-command" type="button">Copy</button></div>
+              <p><strong>Open Terminal, paste this and press Return.</strong> It puts AnyGPU in your Applications folder and opens it. Run it again to update. You need an Apple chip (M1 or newer) and macOS 12 or newer.</p>
+            </div>
+          </li>
+          <li>
+            <span class="sign">Windows</span>
+            <div>
+              <div class="actions"><a class="main" href="https://github.com/yesyesyesyesone/AnyGpu/releases/latest/download/AnyGPU-Windows.zip">Download for Windows</a></div>
+              <p><strong>Unzip the whole folder, then open AnyGPU.</strong> If Windows says it protected your PC, click More info, then Run anyway. You need Windows 10 or 11, and an NVIDIA card if you lend.</p>
+            </div>
+          </li>
+          <li>
+            <span class="sign">Linux</span>
+            <div>
+              <div class="actions"><a href="https://github.com/yesyesyesyesone/AnyGpu#quickstart-1-command" target="_blank" rel="noopener" aria-label="Get it on GitHub (opens in a new tab)">Get It on GitHub <svg class="out" width="10" height="10" viewBox="0 0 9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.2 7.8 7.8 1.2M2.8 1.2h5v5"/></svg></a></div>
+              <p><strong>Download the code and run <code>./start.sh</code>.</strong> This works on Mac and Windows too.</p>
+            </div>
+          </li>
+        </ol>
+        <p class="after">To lend AI models, install <a href="https://ollama.com/download" target="_blank" rel="noopener" aria-label="Ollama (opens in a new tab)">Ollama</a> too. To lend renders, install <a href="https://www.blender.org/download/" target="_blank" rel="noopener" aria-label="Blender (opens in a new tab)">Blender</a>.</p>
       </section>
 
       <footer>
@@ -486,6 +582,15 @@
         label();
       });
       label();
+
+      const copy = document.getElementById("copy-command"), command = document.getElementById("mac-command");
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(command.textContent);
+          copy.textContent = "Copied";
+          setTimeout(() => { copy.textContent = "Copy"; }, 2000);
+        } catch { getSelection().selectAllChildren(command); } // not allowed to copy: select it, so Cmd+C works
+      });
     }
   </script>
   <script>
@@ -506,6 +611,6 @@
     }
   </script>
   <script type="module" src="topography-bg.js?v=2"></script>
-  <script type="module" src="gpu.js?v=29"></script>
+  <script type="module" src="gpu.js?v=30"></script>
 </body>
 </html>

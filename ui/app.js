@@ -17,6 +17,10 @@ $("theme").addEventListener("click", () => {
 labelTheme();
 
 nav.show("home");
-const { relay_url: relay } = await (await fetch("/api/config")).json();
-borrow.start(relay);
-lend.start(relay);
+if ("join" in root.dataset) { // a friend's computer serves this page to a plain browser: only the Borrow side
+  borrow.start(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
+  borrow.fromLink(location.hash);
+  history.replaceState(null, "", location.pathname); // don't leave the code in the address bar
+} else {
+  lend.start(); // it tells the Borrow side which relay to use
+}

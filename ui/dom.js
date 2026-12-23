@@ -36,6 +36,7 @@ export function toast(text, action) {
   $("toasts").append(box);
   while ($("toasts").children.length > 4) $("toasts").firstChild.remove();
   setTimeout(close, action ? 9000 : 4500);
+  return close;
 }
 
 /** Show a colored message strip, or hide it when there's no text. */
@@ -50,11 +51,17 @@ export const store = {
   set(key, value) { try { localStorage.setItem(key, value); } catch {} }, // storage can be blocked
 };
 
+/** crypto.randomUUID only exists on https and localhost, and friends on your Wi-Fi open this page over plain http. */
+export const uuid = () => crypto.randomUUID?.() ?? [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+
 export const money = (usd = 0) => (usd > 0 && usd < 0.01 ? "<$0.01" : `$${Number(usd).toFixed(2)}`);
 export const speed = (tps = 0) => Number(tps).toFixed(1);
 export const size = (bytes = 0) =>
   bytes < 1000 ? `${bytes} B` : bytes < 1e6 ? `${Math.round(bytes / 1000)} KB` : `${(bytes / 1e6).toFixed(1)} MB`;
-export const minutes = (seconds) => (seconds < 120 ? `${Math.round(seconds)} seconds` : `${Math.round(seconds / 60)} minutes`);
+export const duration = (seconds) => {
+  const [amount, unit] = seconds < 120 ? [seconds, "second"] : seconds < 7200 ? [seconds / 60, "minute"] : [seconds / 3600, "hour"];
+  return `${Math.round(amount)} ${unit}${Math.round(amount) === 1 ? "" : "s"}`;
+};
 
 /** The daemon's reasons, in plain words. */
 export const plain = (reason = "") => String(reason)

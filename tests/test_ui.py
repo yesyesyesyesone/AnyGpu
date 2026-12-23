@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import re
 
 import httpx
 import pytest
@@ -34,10 +35,19 @@ async def ready(ws):
 def test_page_and_every_file_it_loads(app_server):
     page = httpx.get(app_server.http + "/")
     assert page.status_code == 200 and "AnyGPU" in page.text
-    for path in ("/logo.svg", "/logo-dark.svg", "/icon.svg", "/static/styles.css", "/static/app.js", "/static/lend.js",
+    for path in ("/logo.svg", "/logo-dark.svg", "/icon.svg", "/topography-bg.js", "/static/backdrop.js", "/static/styles.css", "/static/app.js", "/static/lend.js",
                  "/static/borrow.js", "/static/chat.js", "/static/jobs.js", "/static/zip.js", "/static/nav.js", "/static/dom.js"):
         assert httpx.get(app_server.http + path).status_code == 200, path
     assert httpx.get(app_server.http + "/static/server.py").status_code == 404
+
+
+def test_the_website_background_finds_what_it_needs_here(app_server):
+    """web/topography-bg.js is written for the website's page. If it starts needing something new, this page needs it too."""
+    script, page = (httpx.get(app_server.http + path).text for path in ("/topography-bg.js", "/"))
+    ids = re.findall(r'getElementById\("([^"]+)"\)', script)
+    classes = re.findall(r'querySelector\("\.([^" ]+)"\)', script)
+    assert ids and all(f'id="{name}"' in page for name in ids)
+    assert all(f'class="{name}"' in page for name in classes)
 
 
 def test_other_websites_cannot_control_the_rig(app_server):
@@ -79,7 +89,7 @@ def test_pair_approve_job_and_panic_from_the_window(app_server, relay):
 
             await window.send(json.dumps({"type": "panic_kick"}))
             await wait_for(friend, lambda m: m["type"] == "kicked")
-            await wait_for(window, lambda m: m["type"] == "state" and not m["state"]["peer"] and not m["state"]["jobs"])
+            await wait_for(window, lambda m: m["type"] == "state" and not m["state"]["peers"] and not m["state"]["jobs"])
     asyncio.run(go())
 
 
@@ -109,3 +119,47 @@ def test_closing_a_window_abruptly_leaves_the_others_working(app_server):
             await stays.send(json.dumps({"type": "update_settings", "settings": {"max_disk_gb": 7}}))
             await wait_for(stays, lambda m: m["type"] == "state" and m["state"]["settings"]["max_disk_gb"] == 7)
     asyncio.run(go())
+
+
+def test_wifi_door_opens_and_closes_and_keeps_the_controls_inside(ollama, monkeypatch):
+    from ui import doors
+    monkeypatch.setattr(doors, "network_address", lambda: "127.0.0.1")  # test computers may have no network
+    app = create_app(ollama_url=ollama.http, name="Server", demo=True, relay_port=0, wifi_port=0)
+    app.state.daemon.awake.set = lambda on: None
+
+    async def go(server):
+        async with websockets.connect(server.ws + "/host") as window:
+            assert (await ready(window))["join_url"] is None  # nothing is open until the owner says so
+            await window.send(json.dumps({"type": "use_preset", "preset": "ai_server"}))
+            state = (await wait_for(window, lambda m: m["type"] == "state" and m["state"]["join_url"] and len(m["state"]["code"]) == 9))["state"]
+            url, code = state["join_url"].split("#")
+            assert code == state["code"] and state["preset"] == "ai_server"
+
+            async with httpx.AsyncClient() as browser:
+                assert "<html data-join " in (await browser.get(url)).text
+                assert (await browser.get(url + "api/config")).status_code == 404
+            door = url.replace("http", "ws") + "ws"
+            with pytest.raises(websockets.InvalidStatus):
+                async with websockets.connect(door + "/host"):
+                    pass
+            async with websockets.connect(door) as friend:
+                await friend.send(json.dumps({"type": "connect", "code": code, "name": "Phone", "client_id": "phone-0123456789"}))
+                await wait_for(friend, lambda m: m["type"] == "paired")
+                people = await wait_for(window, lambda m: m["type"] == "state" and m["state"]["peers"])
+                assert people["state"]["peers"][0]["name"] == "Phone"
+
+            await window.send(json.dumps({"type": "update_settings", "settings": {"wifi": False}}))
+            await wait_for(window, lambda m: m["type"] == "state" and not m["state"]["join_url"])
+            with pytest.raises(httpx.ConnectError):
+                httpx.get(url)
+
+    with BackgroundServer(app) as server:
+        asyncio.run(go(server))
+
+
+@pytest.mark.parametrize("typed, address", [
+    ("my-relay.onrender.com", "wss://my-relay.onrender.com/ws"), ("https://x.fly.dev/", "wss://x.fly.dev/ws"),
+    ("ws://192.168.1.4:8766/ws", "ws://192.168.1.4:8766/ws"), ("  ", ""), ("javascript:alert(1)", None), ("a b", None)])
+def test_relay_addresses_people_type(typed, address):
+    from host.daemon import relay_address
+    assert relay_address(typed) == address
