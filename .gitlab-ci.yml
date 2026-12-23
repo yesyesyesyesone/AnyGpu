@@ -46,20 +46,34 @@ windows-app:
     paths: [AnyGPU-Windows.zip]
     expire_in: 1 week
 
-# Starts the app once, to be sure it does. GitLab's Windows machines may have no screen to draw a window on, so this only warns.
+# Starts the app and makes sure it's still running 20 seconds later, with or without a window. Only warns, so it can't hold back a release.
 windows-app-starts:
   extends: .app-changed
   stage: deploy
   needs: [windows-app]
   tags: [saas-windows-medium-amd64]
   allow_failure: true
-  timeout: 10 minutes
+  timeout: 15 minutes
   script:
     - Expand-Archive AnyGPU-Windows.zip -DestinationPath app
-    - $app = Start-Process app\AnyGPU\AnyGPU.exe -PassThru
-    - curl.exe --silent --fail --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health
-    - if (-not ((curl.exe --silent --fail http://127.0.0.1:8765/ | Out-String) -match "<title>AnyGPU")) { throw "The app's window has the wrong page" }
-    - Stop-Process -Id $app.Id -Force
+    - |
+      $app = Start-Process app\AnyGPU\AnyGPU.exe -PassThru
+      $null = $app.Handle # or its exit code can't be read later
+      curl.exe --silent --show-error --fail --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health
+      Start-Sleep 20
+      $page = curl.exe --silent --show-error --fail http://127.0.0.1:8765/ | Out-String
+      $works = $page -match "<title>AnyGPU"
+      echo "--- AnyGPU programs running:"
+      Get-Process AnyGPU -ErrorAction SilentlyContinue | Format-Table Id, StartTime, MainWindowTitle | Out-String
+      echo "--- desktop.log:"
+      Get-Content "$HOME\.anygpu\desktop.log" -ErrorAction SilentlyContinue
+      if (-not $works) {
+        echo "--- AnyGPU stopped: $($app.HasExited), code $($app.ExitCode). What Windows wrote down:"
+        Get-WinEvent -FilterHashtable @{LogName="Application"; Level=1,2} -MaxEvents 6 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message | Out-String -Width 300
+      }
+      Stop-Process -Name AnyGPU -Force -ErrorAction SilentlyContinue
+      if (-not $works) { throw "AnyGPU didn't keep running" }
+      echo "AnyGPU starts and keeps running."
 
 release:
   extends: .app-changed

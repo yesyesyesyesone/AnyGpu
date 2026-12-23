@@ -2,9 +2,20 @@
 
 import time
 
+import pytest
+from anyio.from_thread import start_blocking_portal
 from fastapi.testclient import TestClient
 
 from relay.server import create_app
+
+
+@pytest.fixture(autouse=True)
+def one_event_loop(monkeypatch):
+    """The real relay serves everyone from one event loop. TestClient gives each connection its own, and then messages between them can get lost."""
+    with start_blocking_portal() as portal:
+        monkeypatch.setattr(TestClient, "portal", portal)
+        yield
+        portal.call(portal.stop, True)  # and whoever is still connected
 
 
 def register(host):

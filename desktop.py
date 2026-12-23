@@ -12,6 +12,7 @@ import json
 import os
 import runpy
 import socket
+import subprocess
 import sys
 import threading
 import time
@@ -19,6 +20,8 @@ import urllib.request
 import webbrowser
 
 RUN_SCRIPT = "--anygpu-run-script"  # the same words as in host/workers.py
+WINDOW = "--anygpu-window"
+WINDOWS = sys.platform == "win32"
 
 
 def run_script(path: str) -> None:
@@ -82,37 +85,86 @@ def main() -> None:
 
 
 def show(url: str, ours: bool) -> None:
+    """The app, until the person quits it. If its window can't open, the same page opens in the browser."""
+    problem = separate_window(url, ours) if WINDOWS else window(url, ours)
+    if not problem:
+        return
+    note(f"{problem}. Using the browser instead of a window.")
+    webbrowser.open(url)
+    print(f"AnyGPU is running at {url}  (press Ctrl+C to stop)")
+    if ours:
+        wait_to_quit()
+
+
+def window(url: str, ours: bool) -> str:
+    """Shows the window until it's closed. Returns what went wrong, or nothing."""
     try:
         import webview
-    except ImportError:
-        webview = None
-    if webview is None:
-        webbrowser.open(url)
-        print(f"AnyGPU is running at {url}  (press Ctrl+C to stop)")
-        try:
-            while ours:
-                time.sleep(3600)
-        except KeyboardInterrupt:
-            pass
-        return
-    webview.settings["ALLOW_DOWNLOADS"] = True  # finished renders are saved through the page
-    webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
-    window = webview.create_window("AnyGPU", url, width=1240, height=860, min_size=(380, 560), text_select=True, confirm_close=ours)
-    if os.environ.get("ANYGPU_TEST_WINDOW"):  # the build's own check: draw the page, say so, and close
-        def check() -> None:
-            time.sleep(float(os.environ["ANYGPU_TEST_WINDOW"]))
-            print("WINDOW", window.evaluate_js("document.title + ' ' + document.getElementById('code').textContent"), flush=True)
-            window.confirm_close = False
-            window.destroy()
-        webview.start(check)
-        return
-    webview.start(private_mode=False, storage_path=None, localization={
-        "global.quitConfirmation": "Quit AnyGPU? Anyone using this computer will be disconnected.",
-        "global.quit": "Quit", "global.cancel": "Keep Running", "global.ok": "Quit"})
+
+        if sys.platform == "win32":
+            from webview.platforms.winforms import is_chromium
+            if not is_chromium:  # it would use Internet Explorer, which can't show our page
+                return "This PC has no WebView2 for the window"
+        webview.settings["ALLOW_DOWNLOADS"] = True  # finished renders are saved through the page
+        webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
+        window = webview.create_window("AnyGPU", url, width=1240, height=860, min_size=(380, 560), text_select=True, confirm_close=ours)
+        check = None
+        if os.environ.get("ANYGPU_TEST_WINDOW"):  # the build's own check: draw the page, say so, and close
+            def check() -> None:
+                time.sleep(float(os.environ["ANYGPU_TEST_WINDOW"]))
+                print("WINDOW", window.evaluate_js("document.title + ' ' + document.getElementById('code').textContent"), flush=True)
+                window.confirm_close = False
+                window.destroy()
+        webview.start(check, private_mode=False, storage_path=None, localization={
+            "global.quitConfirmation": "Quit AnyGPU? Anyone using this computer will be disconnected.",
+            "global.quit": "Quit", "global.cancel": "Keep Running", "global.ok": "Quit"})
+    except Exception as error:
+        return f"The window didn't open: {type(error).__name__}: {error}"
+    return "" if window.events.shown.is_set() else "The window didn't open"
+
+
+def separate_window(url: str, ours: bool) -> str:
+    """On Windows, a window that fails kills the program it's in. So it gets its own, and borrowed work goes on without it."""
+    app = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable, os.path.abspath(__file__)]
+    code = subprocess.call([*app, WINDOW, url, "ours" if ours else "theirs"])
+    return f"The window stopped (code {code})" if code else ""
+
+
+def wait_to_quit() -> None:
+    """There's no window to close, so on Windows a small box quits the app. In a terminal, it's Ctrl+C."""
+    if sys.platform == "win32" and getattr(sys, "frozen", False):
+        import ctypes
+
+        box = ctypes.windll.user32.MessageBoxW
+        while box(None, "AnyGPU is open in your browser. Leave this box here while you use it.\n\nTo quit AnyGPU, click OK.", "AnyGPU", 0x40):
+            if box(None, "Quit AnyGPU? Anyone using this computer will be disconnected.", "AnyGPU", 0x4 | 0x20 | 0x100) == 6:  # Yes
+                return
+    try:
+        while True:
+            time.sleep(3600)
+    except KeyboardInterrupt:
+        pass
+
+
+def note(text: str) -> None:
+    """In desktop.log beside the settings, for when somebody says the window doesn't open."""
+    from host.daemon import CONFIG_PATH
+
+    try:
+        CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+        with open(CONFIG_PATH.parent / "desktop.log", "a", encoding="utf-8") as log:
+            log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {text}\n")
+    except OSError:
+        pass
 
 
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == RUN_SCRIPT:
         run_script(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == WINDOW:
+        problem = window(sys.argv[2], ours=sys.argv[3] == "ours")
+        if problem:
+            note(problem)
+        os._exit(3 if problem else 0)  # at once: a slip while Python tidies up mustn't look like a failed window
     else:
         main()
