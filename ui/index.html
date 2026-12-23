@@ -21,28 +21,20 @@
   <!-- The website's moving map lines -->
   <canvas id="bg" aria-hidden="true"></canvas>
   <header class="bar">
-    <a class="brand" href="/" id="brand" aria-label="AnyGPU, go to Home">
-      <img class="on-light" src="/logo.svg" alt="">
-      <img class="on-dark" src="/logo-dark.svg" alt="">
-      <strong>Any<span>GPU</span></strong>
+    <a class="brand" href="/" id="brand" aria-label="AnyGPU, go to the first page">
+      <img class="on-light" src="/logo-mono.svg" alt="">
+      <img class="on-dark" src="/logo-mono-dark.svg" alt="">
+      <strong>AnyGPU</strong>
     </a>
-    <nav class="tabs" id="tabs" aria-label="Sessions">
-      <span id="tab-pill" aria-hidden="true"></span>
-      <button id="tab-home" class="tab" type="button" aria-current="page">Home<span id="home-count" class="count" hidden></span></button>
-      <span id="tab-rig" class="tab-group" hidden>
-        <button id="tab-rig-open" class="tab" type="button"><i class="dot" id="tab-rig-dot"></i><span id="tab-rig-name"></span></button>
-        <button id="tab-rig-close" class="tab-close" type="button" aria-label="Disconnect">
-          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1.5 1.5l7 7M8.5 1.5l-7 7"/></svg>
-        </button>
-      </span>
+    <nav class="tabs" aria-label="Main">
+      <button id="tab-share" class="tab" type="button" aria-current="page">Share<span id="share-count" class="count" hidden></span></button>
+      <button id="tab-borrow" class="tab" type="button">Borrow</button>
+      <button id="tab-settings" class="tab" type="button">Settings</button>
+      <button id="tab-rig" class="tab" type="button" hidden><i class="dot" id="tab-rig-dot"></i><span id="tab-rig-name"></span></button>
     </nav>
     <div class="tools">
       <span class="status" id="status" role="status"><i class="dot off" id="status-dot"></i><span id="status-text">Starting</span></span>
-      <button id="simulate" class="btn small" type="button" aria-pressed="false" title="Pretend a game just opened, to test the auto-pause">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10a5 5 0 0 1 5 5.5c-.2 3-1.2 5.5-3.2 5.5-1.6 0-2.3-2.5-3.8-2.5H9C7.5 15.5 6.8 18 5.2 18 3.2 18 2.2 15.5 2 12.5A5 5 0 0 1 7 7ZM8 10v3M6.5 11.5h3M15.5 11.5h.01M17.5 10.5h.01"/></svg>
-        <span>Simulate Gaming</span>
-      </button>
-      <button id="panic" class="btn small danger" type="button" title="Disconnect your friend, stop their work and delete their files" hidden>Panic Kick</button>
+      <button id="panic" class="btn small main" type="button" title="Disconnect your friend, stop their work and delete their files" hidden>Panic Kick</button>
       <button id="motion" class="tool" type="button" aria-label="Pause the background">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path class="to-pause" d="M9 6v12M15 6v12"/>
@@ -58,238 +50,259 @@
     </div>
   </header>
 
-  <!-- HOME: lend on the left, borrow on the right -->
-  <main id="view-home" class="home">
-    <div class="col">
-      <div id="approvals" class="col" aria-live="assertive" hidden></div>
+  <!-- SHARE: your code on the map, who may use it below, this computer on the right -->
+  <main id="view-share" class="split">
+    <div class="main">
+      <section class="map" aria-labelledby="code-title">
+        <div id="approvals" aria-live="assertive" hidden></div>
+        <div id="invite">
+          <h1 id="code-title">Your Code</h1>
+          <p id="code" class="code empty">--- ---</p>
+          <div class="ttl" id="ttl" aria-hidden="true"><i id="ttl-fill"></i></div>
+          <p class="note" id="code-note">Getting a code</p>
+          <div class="actions">
+            <button id="copy" class="btn main" type="button" disabled>
+              <svg class="tick" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5l3.5 3.5L12 3.5"/></svg>
+              <span id="copy-label">Copy Code</span>
+            </button>
+            <button id="change-code" class="btn" type="button" title="People who are connected stay. Everyone else needs the new code." hidden>Change Code</button>
+          </div>
+        </div>
+        <p class="banner" id="host-pause" hidden></p>
+      </section>
 
-      <section class="card" aria-labelledby="preset-title">
-        <header class="head"><h2 id="preset-title">How Do You Want to Share?</h2></header>
+      <section class="deck" aria-labelledby="preset-title">
+        <h2 id="preset-title">How Do You Want to Share?</h2>
         <div class="presets" id="presets" role="radiogroup" aria-labelledby="preset-title">
           <label><input type="radio" name="preset" value="friend"><strong>One Friend</strong><span class="fine">You say yes to each person and each job. A new code every time.</span></label>
           <label><input type="radio" name="preset" value="ai_server"><strong>24/7 AI Server</strong><span class="fine">Up to 25 people chat with your AI models, day and night. No scripts or renders.</span></label>
           <label><input type="radio" name="preset" value="overnight"><strong>While I Sleep</strong><span class="fine">Open from 11 pm to 8 am. Friends you’ve allowed come back without asking.</span></label>
           <label><input type="radio" name="preset" value="render_box"><strong>Render Box</strong><span class="fine">Five friends share it for long renders and scripts, with no time limit.</span></label>
         </div>
-        <p class="fine" id="preset-custom" hidden>You changed some settings below, so this is your own mix.</p>
+        <p class="fine" id="preset-custom" hidden>You changed some settings, so this is your own mix.</p>
         <p class="fine" id="lid-note" hidden>AnyGPU keeps this computer awake. Leave it plugged in with the lid open.</p>
+        <div class="row" id="wifi-row">
+          <label for="wifi">Share on My Wi‑Fi
+            <span class="fine">People near you join from any browser, with nothing to install. Only use it on Wi‑Fi you trust.</span></label>
+          <input id="wifi" type="checkbox" role="switch">
+        </div>
+        <div class="row" id="link-row" hidden>
+          <a class="mono" id="link" target="_blank" rel="noopener"></a>
+          <button id="copy-link" class="btn small" type="button">Copy Link</button>
+        </div>
       </section>
+    </div>
 
-      <section class="card" aria-labelledby="host-name">
-        <header class="head">
-          <div>
-            <p class="eyebrow">Your Rig · Lend</p>
-            <h1 id="host-name">This computer</h1>
-          </div>
-          <span class="badge" id="backend" hidden></span>
-        </header>
-        <div class="code-row">
-          <span id="code" class="code empty">--- ---</span>
-          <button id="copy" class="btn" type="button" disabled>
-            <svg class="tick" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7.5l3.5 3.5L12 3.5"/></svg>
-            <span id="copy-label">Copy Code</span>
-          </button>
-        </div>
-        <p class="code-note" id="code-note">Getting a code</p>
-        <div class="ttl" id="ttl" aria-hidden="true"><i id="ttl-fill"></i></div>
-        <div class="rows share">
-          <div class="row" id="wifi-row">
-            <label for="wifi">Share on My Wi‑Fi
-              <span class="fine">People near you join from any browser, with nothing to install. Only use it on Wi‑Fi you trust.</span></label>
-            <input id="wifi" type="checkbox" role="switch">
-          </div>
-          <div class="row" id="link-row" hidden>
-            <a class="mono" id="link" target="_blank" rel="noopener"></a>
-            <button id="copy-link" class="btn small" type="button">Copy Link</button>
-          </div>
-        </div>
-        <div id="people-box" hidden>
-          <p class="people-head"><strong id="people-count"></strong><span class="fine" id="people-waiting"></span></p>
-          <ul class="host-jobs" id="people" aria-label="People connected"></ul>
-        </div>
-        <button id="change-code" class="btn small" type="button" title="People who are connected stay. Everyone else needs the new code." hidden>Change Code</button>
-        <p class="banner amber" id="host-pause" hidden></p>
-        <dl class="strip">
+    <aside class="rail" aria-label="This computer">
+      <section id="people-box" hidden>
+        <h2 id="people-count"></h2>
+        <p class="fine" id="people-waiting"></p>
+        <ul class="list" id="people" aria-label="People connected"></ul>
+      </section>
+      <section>
+        <h2 id="host-name">This computer</h2>
+        <dl class="facts">
           <div><dt>GPU</dt><dd id="hw-gpu">–</dd></div>
+          <div><dt>Runs On</dt><dd id="backend">–</dd></div>
           <div><dt>CPU &amp; RAM</dt><dd id="hw-cpu">–</dd></div>
-          <div><dt>GPU Temp &amp; CPU Load</dt><dd id="hw-temp">–</dd></div>
+          <div><dt>GPU Temp</dt><dd id="hw-temp">–</dd></div>
+          <div><dt>CPU Load</dt><dd id="hw-load">–</dd></div>
+          <div><dt>AI Models</dt><dd id="models">–</dd></div>
         </dl>
-        <div class="models" id="models" aria-label="AI models on this computer"></div>
       </section>
-
-      <section class="card" aria-labelledby="guard-title">
-        <header class="head">
-          <h2 id="guard-title">Safety Guardrails</h2>
-          <span class="badge green mono" id="host-saved">$0.00 saved</span>
-        </header>
-        <div class="rows">
-          <div class="row">
-            <span class="name">Sandbox
-              <span class="fine" id="sandbox-note"></span></span>
-            <span class="badge" id="sandbox-badge"></span>
-          </div>
-          <div class="row" id="need-sandbox-row" hidden>
-            <label for="need-sandbox">Refuse Scripts Without a Sandbox
-              <span class="fine">If you turn this off, a script you allow can read the files on this computer.</span></label>
-            <input id="need-sandbox" type="checkbox" role="switch" checked>
-          </div>
-          <div class="row">
-            <label for="accept-jobs">Take Renders and Scripts
-              <span class="fine">Off means AI chat only. You still approve each one.</span></label>
-            <input id="accept-jobs" type="checkbox" role="switch" checked>
-          </div>
-          <div class="row">
-            <label for="job-limit">Longest a Job Can Run</label>
-            <span class="select"><select id="job-limit">
-              <option value="1800">30 minutes</option><option value="7200">2 hours</option><option value="28800">8 hours</option><option value="86400">1 day</option><option value="0">No limit</option>
-            </select><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></span>
-          </div>
-          <div class="row">
-            <label for="max-temp">Max GPU Temp Cap</label>
-            <output class="mono" id="max-temp-value" for="max-temp">75°C</output>
-            <input id="max-temp" type="range" min="55" max="95" step="1" value="75">
-            <p class="fine" id="temp-note" hidden>This computer doesn’t share its GPU temperature, so the cap can’t pause anything here.</p>
-          </div>
-          <div class="row">
-            <label for="max-disk">Max Temp Disk Usage</label>
-            <output class="mono" id="max-disk-value" for="max-disk">5 GB</output>
-            <input id="max-disk" type="range" min="1" max="20" step="1" value="5">
-          </div>
-          <div class="row">
-            <label for="pause-input">Auto-Pause on Mouse / Keyboard
-              <span class="fine">Borrowed work stops when you’re back, and starts again after a quiet minute.</span></label>
-            <input id="pause-input" type="checkbox" role="switch" checked>
-          </div>
-          <div class="row">
-            <label for="quiet">Quiet Hours
-              <span class="fine">Turns away new requests and pauses borrowed work.</span></label>
-            <input id="quiet" type="checkbox" role="switch">
-            <div class="quiet-times" id="quiet-times" hidden>
-              <label for="quiet-start">From</label><input id="quiet-start" class="field mono" type="time" value="23:00">
-              <label for="quiet-end">To</label><input id="quiet-end" class="field mono" type="time" value="07:00">
-            </div>
-          </div>
-          <div class="row">
-            <label for="keep-awake">Keep This Computer Awake</label>
-            <input id="keep-awake" type="checkbox" role="switch">
-          </div>
-          <div class="row">
-            <label for="relay">Internet Relay
-              <span class="fine">For friends who aren’t on your Wi‑Fi. You and they use the same address. Leave it empty to use this computer’s own.</span></label>
-            <input id="relay" class="field mono" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="my-relay.onrender.com">
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <div class="col">
-      <section class="card" aria-labelledby="borrow-title">
-        <header class="head">
-          <div>
-            <p class="eyebrow">Remote Rig · Borrow</p>
-            <h2 class="big" id="borrow-title"><b>Borrow</b> a Friend’s Rig</h2>
-          </div>
-          <span class="badge" id="relay-badge">Local Relay</span>
-        </header>
-        <form id="borrow" autocomplete="off">
-          <div class="otp" id="otp" role="group" aria-label="Your friend’s code">
-            <input inputmode="numeric" autocomplete="one-time-code" aria-label="Digit 1">
-            <input inputmode="numeric" aria-label="Digit 2">
-            <input inputmode="numeric" aria-label="Digit 3">
-            <i aria-hidden="true"></i>
-            <input inputmode="numeric" aria-label="Digit 4">
-            <input inputmode="numeric" aria-label="Digit 5">
-            <input inputmode="numeric" aria-label="Digit 6">
-            <i class="more" aria-hidden="true" hidden></i>
-            <input class="more" inputmode="numeric" aria-label="Digit 7" hidden>
-            <input class="more" inputmode="numeric" aria-label="Digit 8" hidden>
-            <input class="more" inputmode="numeric" aria-label="Digit 9" hidden>
-          </div>
-          <p class="fine otp-note" id="otp-note"><button id="digits" class="link" type="button">My code has 9 digits</button></p>
-          <label class="label" for="my-name">Your Display Name</label>
-          <input id="my-name" class="field" maxlength="60" placeholder="What your friend will see">
-          <div class="actions">
-            <button id="connect" class="btn main" type="submit">Connect to Rig</button>
-            <button id="use-mine" class="btn" type="button" title="Try both sides on this one computer">Use My Code</button>
-          </div>
-        </form>
-        <div class="banner" id="borrow-banner" role="status" hidden>
-          <span id="borrow-text"></span>
-          <button id="borrow-cancel" class="btn small" type="button" hidden>Cancel</button>
-        </div>
-      </section>
-
-      <section class="card" aria-labelledby="activity-title">
-        <header class="head"><h2 id="activity-title">Live Rig Activity</h2></header>
-        <dl class="strip numbers">
-          <div><dt>Last Speed</dt><dd class="mono"><span id="stat-tps">0.0</span> <small>tok/s</small></dd></div>
-          <div><dt>Jobs Done</dt><dd class="mono" id="stat-jobs">0</dd></div>
-          <div><dt>Cloud Saved</dt><dd class="mono" id="stat-saved">$0.00</dd></div>
+      <section aria-labelledby="activity-title">
+        <h2 id="activity-title">Lent So Far</h2>
+        <dl class="facts">
+          <div><dt>Jobs Done</dt><dd id="stat-jobs">0</dd></div>
+          <div><dt>Last AI Speed</dt><dd id="stat-tps">–</dd></div>
+          <div><dt>Cloud Cost Saved</dt><dd id="stat-saved">$0.00</dd></div>
         </dl>
-        <ul class="host-jobs" id="host-jobs" aria-label="Jobs on this computer" hidden></ul>
+        <ul class="list" id="host-jobs" aria-label="Jobs on this computer" hidden></ul>
       </section>
-    </div>
+    </aside>
   </main>
 
-  <!-- A CONNECTED RIG -->
-  <main id="view-rig" class="rig" hidden>
-    <section class="card rig-head" aria-labelledby="rig-name">
-      <div class="rig-row">
-        <div>
-          <h1 id="rig-name"></h1>
-          <div class="badges" id="rig-specs"></div>
+  <!-- BORROW: type a friend's code -->
+  <main id="view-borrow" class="borrow" hidden>
+    <form id="borrow" autocomplete="off">
+      <h1 id="borrow-title">Borrow a Friend’s GPU</h1>
+      <p class="note">Type the code from their AnyGPU.</p>
+      <div class="otp" id="otp" role="group" aria-label="Your friend’s code">
+        <input inputmode="numeric" autocomplete="one-time-code" aria-label="Digit 1">
+        <input inputmode="numeric" aria-label="Digit 2">
+        <input inputmode="numeric" aria-label="Digit 3">
+        <i aria-hidden="true"></i>
+        <input inputmode="numeric" aria-label="Digit 4">
+        <input inputmode="numeric" aria-label="Digit 5">
+        <input inputmode="numeric" aria-label="Digit 6">
+        <i class="more" aria-hidden="true" hidden></i>
+        <input class="more" inputmode="numeric" aria-label="Digit 7" hidden>
+        <input class="more" inputmode="numeric" aria-label="Digit 8" hidden>
+        <input class="more" inputmode="numeric" aria-label="Digit 9" hidden>
+      </div>
+      <p class="links">
+        <button id="digits" class="link" type="button">My code has 9 digits</button>
+        <button id="use-mine" class="link" type="button" title="Try both sides on this one computer">Try it with my own code</button>
+      </p>
+      <label class="label" for="my-name">Your Name</label>
+      <div class="join">
+        <input id="my-name" class="field" maxlength="60" placeholder="What your friend will see">
+        <button id="connect" class="btn main" type="submit">Connect</button>
+      </div>
+      <div class="banner" id="borrow-banner" role="status" hidden>
+        <span id="borrow-text"></span>
+        <button id="borrow-cancel" class="btn small" type="button" hidden>Cancel</button>
+      </div>
+    </form>
+    <img class="pc" src="/gaming-pc.webp" width="1178" height="1159" alt="">
+  </main>
+
+  <!-- SETTINGS -->
+  <main id="view-settings" class="settings" hidden>
+    <h1>Settings</h1>
+    <section class="group" aria-labelledby="set-jobs">
+      <h2 id="set-jobs">Friends’ Jobs</h2>
+      <div>
+        <div class="row">
+          <span class="name">Sandbox
+            <span class="fine" id="sandbox-note"></span></span>
+          <strong id="sandbox-badge"></strong>
         </div>
-        <div class="rig-tools">
-          <div class="seg" role="tablist" aria-label="What to borrow">
-            <button id="sub-ai" role="tab" type="button" aria-controls="panel-ai" aria-selected="true">Local AI (Ollama)</button>
-            <button id="sub-jobs" role="tab" type="button" aria-controls="panel-jobs" aria-selected="false" tabindex="-1">Compute Jobs</button>
-          </div>
-          <button id="disconnect" class="btn red" type="button">Disconnect</button>
+        <div class="row" id="need-sandbox-row" hidden>
+          <label for="need-sandbox">Refuse Scripts Without a Sandbox
+            <span class="fine">If you turn this off, a script you allow can read the files on this computer.</span></label>
+          <input id="need-sandbox" type="checkbox" role="switch" checked>
+        </div>
+        <div class="row">
+          <label for="accept-jobs">Take Renders and Scripts
+            <span class="fine">Off means AI chat only. You still approve each one.</span></label>
+          <input id="accept-jobs" type="checkbox" role="switch" checked>
+        </div>
+        <div class="row">
+          <label for="job-limit">Longest a Job Can Run</label>
+          <span class="select"><select id="job-limit">
+            <option value="1800">30 minutes</option><option value="7200">2 hours</option><option value="28800">8 hours</option><option value="86400">1 day</option><option value="0">No limit</option>
+          </select><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></span>
+        </div>
+        <div class="row slide">
+          <label for="max-disk">Disk Space Jobs Can Use</label>
+          <input id="max-disk" type="range" min="1" max="20" step="1" value="5">
+          <output id="max-disk-value" for="max-disk">5 GB</output>
         </div>
       </div>
-      <p class="banner amber" id="rig-pause" role="status" hidden></p>
     </section>
-
-    <section class="card chat" id="panel-ai" role="tabpanel" aria-labelledby="sub-ai">
-      <div class="feed" id="feed" tabindex="0" aria-label="Chat">
-        <div class="empty" id="chat-empty">
-          <h2 class="big"><b>Ask</b> Their GPU</h2>
-          <p id="chat-hint"></p>
+    <section class="group" aria-labelledby="set-pause">
+      <h2 id="set-pause">When to Pause</h2>
+      <div>
+        <div class="row">
+          <label for="pause-input">When I Use the Mouse or Keyboard
+            <span class="fine">Borrowed work stops when you’re back, and starts again after a quiet minute.</span></label>
+          <input id="pause-input" type="checkbox" role="switch" checked>
+        </div>
+        <div class="row slide">
+          <label for="max-temp">When the GPU Gets Hotter Than
+            <span class="fine" id="temp-note" hidden>This computer doesn’t share its GPU temperature, so this can’t pause anything here.</span></label>
+          <input id="max-temp" type="range" min="55" max="95" step="1" value="75">
+          <output id="max-temp-value" for="max-temp">75°C</output>
+        </div>
+        <div class="row">
+          <label for="quiet">Quiet Hours
+            <span class="fine">Turns away new requests and pauses borrowed work.</span></label>
+          <input id="quiet" type="checkbox" role="switch">
+          <div class="quiet-times" id="quiet-times" hidden>
+            <label for="quiet-start">From</label><input id="quiet-start" class="field" type="time" value="23:00">
+            <label for="quiet-end">To</label><input id="quiet-end" class="field" type="time" value="07:00">
+          </div>
+        </div>
+        <div class="row">
+          <span class="name">When I Open a Game
+            <span class="fine">Always on. To test it, pretend a game just opened.</span></span>
+          <button id="simulate" class="btn small" type="button" aria-pressed="false">Simulate Gaming</button>
         </div>
       </div>
-      <form class="ask" id="ask">
-        <textarea id="prompt" rows="1" aria-label="Your question" placeholder="Ask anything"></textarea>
-        <div class="ask-row">
-          <span class="select"><select id="model" aria-label="Model on your friend’s computer"></select>
-            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></span>
-          <span class="badge mono" id="rig-tps">0.0 tok/s</span>
-          <span class="badge green mono" id="rig-saved">$0.00 saved</span>
-          <button id="send" class="btn main" type="submit">Send</button>
-        </div>
-      </form>
     </section>
+    <section class="group" aria-labelledby="set-computer">
+      <h2 id="set-computer">This Computer</h2>
+      <div>
+        <div class="row">
+          <label for="keep-awake">Keep It Awake</label>
+          <input id="keep-awake" type="checkbox" role="switch">
+        </div>
+        <div class="row">
+          <label for="relay">Internet Relay
+            <span class="fine">For friends who aren’t on your Wi‑Fi. You and they use the same address. Leave it empty to use this computer’s own.</span></label>
+          <strong id="relay-badge">Local Relay</strong>
+          <input id="relay" class="field mono" type="text" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="my-relay.onrender.com">
+        </div>
+      </div>
+    </section>
+  </main>
 
-    <section class="card" id="panel-jobs" role="tabpanel" aria-labelledby="sub-jobs" hidden>
-      <form id="job-form">
-        <label class="drop" id="drop">
-          <input id="job-file" type="file" accept=".blend,.py">
-          <strong id="drop-title">Drop a .blend or .py file here</strong>
-          <span id="drop-note">or click to choose one, up to 12 MB</span>
-        </label>
-        <div class="options">
-          <div class="frames" id="frames" hidden>
-            <div><label class="label" for="frame-start">Start Frame</label><input id="frame-start" class="field mono" type="number" min="0" value="1"></div>
-            <div><label class="label" for="frame-end">End Frame</label><input id="frame-end" class="field mono" type="number" min="0" value="1"></div>
+  <!-- A CONNECTED RIG: the chat or jobs on the map, your friend's computer on the right -->
+  <main id="view-rig" class="split rig" hidden>
+    <div class="main">
+      <div class="seg" role="tablist" aria-label="What to borrow">
+        <button id="sub-ai" class="tab" role="tab" type="button" aria-controls="panel-ai" aria-selected="true">AI Chat</button>
+        <button id="sub-jobs" class="tab" role="tab" type="button" aria-controls="panel-jobs" aria-selected="false" tabindex="-1">Renders and Scripts</button>
+      </div>
+      <p class="banner" id="rig-pause" role="status" hidden></p>
+
+      <section class="panel" id="panel-ai" role="tabpanel" aria-labelledby="sub-ai">
+        <div class="feed" id="feed" tabindex="0" aria-label="Chat">
+          <div class="empty" id="chat-empty">
+            <h2>Ask Their GPU</h2>
+            <p class="note" id="chat-hint"></p>
           </div>
-          <div><label class="label" for="timeout">Stop It</label><span class="select"><select id="timeout">
-            <option value="0">When it’s finished</option><option value="600">After 10 minutes</option><option value="3600">After 1 hour</option><option value="28800">After 8 hours</option>
-          </select><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></span></div>
-          <button id="submit-job" class="btn main" type="submit" disabled>Submit Job for Host Approval</button>
         </div>
-      </form>
-      <ul class="jobs" id="jobs" aria-label="Your jobs" hidden></ul>
-      <p class="fine" id="jobs-empty">Your friend approves each job before it runs. You can close your laptop while it works: finished files wait a day.</p>
-    </section>
+        <form class="deck ask" id="ask">
+          <textarea id="prompt" rows="1" aria-label="Your question" placeholder="Ask anything"></textarea>
+          <div class="ask-row">
+            <span class="select"><select id="model" aria-label="Model on your friend’s computer"></select>
+              <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></span>
+            <button id="send" class="btn main" type="submit">Send</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="panel" id="panel-jobs" role="tabpanel" aria-labelledby="sub-jobs" hidden>
+        <form id="job-form">
+          <label class="drop" id="drop">
+            <input id="job-file" type="file" accept=".blend,.py">
+            <strong id="drop-title">Drop a .blend or .py file here</strong>
+            <span id="drop-note">or click to choose one, up to 12 MB</span>
+          </label>
+          <div class="deck options">
+            <div class="frames" id="frames" hidden>
+              <div><label class="label" for="frame-start">Start Frame</label><input id="frame-start" class="field" type="number" min="0" value="1"></div>
+              <div><label class="label" for="frame-end">End Frame</label><input id="frame-end" class="field" type="number" min="0" value="1"></div>
+            </div>
+            <div><label class="label" for="timeout">Stop It</label><span class="select"><select id="timeout">
+              <option value="0">When it’s finished</option><option value="600">After 10 minutes</option><option value="3600">After 1 hour</option><option value="28800">After 8 hours</option>
+            </select><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5l3 3 3-3"/></svg></span></div>
+            <button id="submit-job" class="btn main" type="submit" disabled>Ask to Run It</button>
+          </div>
+        </form>
+        <div class="deck">
+          <ul class="jobs" id="jobs" aria-label="Your jobs" hidden></ul>
+          <p class="fine" id="jobs-empty">Your friend approves each job before it runs. You can close your laptop while it works: finished files wait a day.</p>
+        </div>
+      </section>
+    </div>
+
+    <aside class="rail" aria-label="Your friend’s computer">
+      <section>
+        <h1 id="rig-name"></h1>
+        <dl class="facts" id="rig-specs"></dl>
+      </section>
+      <section>
+        <h2>This Visit</h2>
+        <dl class="facts">
+          <div><dt>AI Speed</dt><dd id="rig-tps">–</dd></div>
+          <div><dt>Cloud Cost Saved</dt><dd id="rig-saved">$0.00</dd></div>
+        </dl>
+      </section>
+      <button id="disconnect" class="btn" type="button">Disconnect</button>
+    </aside>
   </main>
 
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>

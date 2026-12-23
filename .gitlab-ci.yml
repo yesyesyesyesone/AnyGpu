@@ -10,7 +10,7 @@ stages: [test, deploy, release]
 .app-changed:
   rules:
     - if: $CI_PIPELINE_SOURCE == "web" # "New pipeline" on GitLab always builds it
-    - changes: [host/**/*, relay/**/*, ui/**/*, web/*.svg, web/topography-bg.js, desktop.*, requirements*.txt, .gitlab-ci.yml]
+    - changes: [host/**/*, relay/**/*, ui/**/*, web/*.svg, web/gaming-pc.webp, web/topography-bg.js, desktop.*, requirements*.txt, .gitlab-ci.yml]
 
 tests:
   stage: test

@@ -43,12 +43,12 @@ function connect(code, name) {
   mine.onmessage = ({ data }) => { if (mine === socket) receive(JSON.parse(data)); };
   mine.onclose = () => { // only when we didn't hang up ourselves
     if (mine !== socket) return;
-    if (rig) leave(`The connection to ${rig.name} dropped. Ask for a new code to get back in.`, "amber");
+    if (rig) leave(`The connection to ${rig.name} dropped. Ask for a new code to get back in.`);
     else leave(`Can’t reach the relay at ${relayUrl}. Check that it’s running.`, "bad");
   };
 }
 
-/** Hang up if connected, go back Home, and say why. */
+/** Hang up if connected, go back to Borrow, and say why. */
 function leave(why = "", tone = "") {
   const old = socket;
   socket = null;
@@ -83,7 +83,7 @@ function receive(msg) {
     case "paired": return paired(msg.peer_name);
     case "denied": return leave(DENIED[msg.reason] ?? "The request was turned down.", "bad");
     case "kicked": return leave(`${rig?.name ?? "Your friend"} used Panic Kick. Your work there was stopped and deleted.`, "bad");
-    case "peer_disconnected": return leave(`${rig?.name ?? "The rig"} went offline.`, "amber");
+    case "peer_disconnected": return leave(`${rig?.name ?? "The rig"} went offline.`);
     case "error": return failed(msg);
     case "hardware_stats": return hardware(msg);
     case "live_stats": return stats(msg);
@@ -96,7 +96,7 @@ function receive(msg) {
 function failed({ reason, strikes_left: left, retry_in: wait, id }) {
   if (reason === "no_such_output") return jobs.outputGone(id);
   if (rig) return toast(`Your friend’s rig couldn’t do that (${reason}).`);
-  if (reason === "full") return leave("That computer is full right now. Try again in a few minutes.", "amber");
+  if (reason === "full") return leave("That computer is full right now. Try again in a few minutes.");
   if (reason === "locked") { leave(); return lock(wait); }
   if (reason === "invalid_code") {
     leave(`That code is wrong or has expired. ${left} ${left === 1 ? "try" : "tries"} left.`, "bad");
@@ -120,9 +120,10 @@ function paired(name) {
 
 function hardware(hw) {
   const { gpu } = hw;
-  const facts = [`${gpu.name} · ${gpu.backend}`, gpu.vram_gb && `${gpu.vram_gb} GB VRAM`, `${hw.cpu_cores} cores · ${hw.ram_gb} GB RAM`,
-    hw.gpu_temp_c != null && `${Math.round(hw.gpu_temp_c)}°C`, hw.os];
-  $("rig-specs").replaceChildren(...facts.filter(Boolean).map((text) => h("span", { className: "badge", textContent: text })));
+  const facts = [["GPU", gpu.name], ["Runs On", gpu.backend], ["VRAM", gpu.vram_gb && `${gpu.vram_gb} GB`], ["CPU & RAM", `${hw.cpu_cores} cores · ${hw.ram_gb} GB`],
+    ["GPU Temp", hw.gpu_temp_c != null && `${Math.round(hw.gpu_temp_c)}°C`], ["System", hw.os]];
+  $("rig-specs").replaceChildren(...facts.filter(([, value]) => value).map(([name, value]) =>
+    h("div", {}, h("dt", { textContent: name }), h("dd", { textContent: value }))));
   chat.setModels(hw.ollama);
   jobs.setRig(hw);
   $("sub-jobs").parentElement.hidden = hw.accept_jobs === false; // an AI server only takes chats, so there's nothing to switch between
@@ -131,14 +132,14 @@ function hardware(hw) {
 }
 
 function stats({ last_tps: tps, saved_usd: saved }) {
-  $("rig-tps").textContent = `${speed(tps)} tok/s`;
-  $("rig-saved").textContent = `${money(saved)} saved`;
+  $("rig-tps").textContent = tps ? `${speed(tps)} tok/s` : "–";
+  $("rig-saved").textContent = money(saved);
 }
 
 function pause({ state, reason, flush_ms: ms }, quiet = false) {
   const paused = state === "paused";
   $("tab-rig-dot").className = `dot ${paused ? "paused" : ""}`;
-  banner($("rig-pause"), paused && `Auto-Paused: ${plain(reason)}${flushed(ms)}. Work continues when they’re done.`, "amber");
+  banner($("rig-pause"), paused && `Auto-Paused: ${plain(reason)}${flushed(ms)}. Work continues when they’re done.`);
   chat.setPaused(paused);
   if (!quiet) toast(paused ? `${rig.name} paused: ${plain(reason)}${flushed(ms)}` : `${rig.name} is ready again`);
 }
@@ -215,9 +216,8 @@ $("use-mine").addEventListener("click", () => {
 });
 $("borrow-cancel").addEventListener("click", () => leave());
 $("disconnect").addEventListener("click", () => leave());
-$("tab-rig-close").addEventListener("click", () => leave());
 
-// ---- the Local AI / Compute Jobs switch
+// ---- the AI Chat / Renders and Scripts switch
 
 const subs = [["sub-ai", "panel-ai"], ["sub-jobs", "panel-jobs"]];
 function pick(id) {

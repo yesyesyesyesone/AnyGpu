@@ -3,7 +3,7 @@ import importlib.util
 import sys
 
 files = [("ui/*.html", "ui"), ("ui/*.css", "ui"), ("ui/*.js", "ui")]
-files += [(f"web/{name}", "web") for name in ("logo.svg", "logo-dark.svg", "icon.svg", "topography-bg.js")]
+files += [(f"web/{name}", "web") for name in ("logo-mono.svg", "logo-mono-dark.svg", "icon.svg", "gaming-pc.webp", "topography-bg.js")]
 
 # Borrowed scripts may use any of Python's own library, not only the parts AnyGPU uses itself.
 skip = {"antigravity", "this", "idlelib", "tkinter", "turtle", "turtledemo", "test", "lib2to3", "ensurepip", "venv", "pydoc_data"}

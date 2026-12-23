@@ -1,51 +1,41 @@
-// The two views (Home and the connected rig) and the tabs that switch between them.
+// The views (Share, Borrow, Settings, and the connected rig) and the tabs that switch between them.
 import { $ } from "./dom.js";
 
-let view = "home";
+const VIEWS = ["share", "borrow", "settings", "rig"];
+const first = "join" in document.documentElement.dataset ? "borrow" : "share"; // a friend's browser has no Share side
+let view = first;
 export const current = () => view;
 
-function placePill() {
-  const group = view === "home" ? $("tab-home") : $("tab-rig"), pill = $("tab-pill");
-  pill.style.left = `${group.offsetLeft}px`;
-  pill.style.width = `${group.offsetWidth}px`;
-  $("tabs").scrollLeft = view === "home" ? 0 : group.offsetLeft; // on a phone only one tab may fit
-}
-
-export function show(name) {
-  view = name === "rig" && !$("tab-rig").hidden ? "rig" : "home";
-  for (const [id, tab] of [["home", "tab-home"], ["rig", "tab-rig-open"]]) {
+export function show(name = first) {
+  view = $(`tab-${name}`).hidden ? first : name;
+  for (const id of VIEWS) {
     $(`view-${id}`).hidden = id !== view;
-    if (id === view) $(tab).setAttribute("aria-current", "page"); else $(tab).removeAttribute("aria-current");
+    if (id === view) $(`tab-${id}`).setAttribute("aria-current", "page"); else $(`tab-${id}`).removeAttribute("aria-current");
   }
-  placePill();
+  $(`tab-${view}`).scrollIntoView({ block: "nearest", inline: "nearest" }); // on a phone the tabs may not all fit
   scrollTo(0, 0);
 }
 
 export function openRig(name) {
   $("tab-rig-name").textContent = name;
-  $("tab-rig-open").title = name;
-  $("tab-rig-close").setAttribute("aria-label", `Disconnect from ${name}`);
+  $("tab-rig").title = name;
   $("tab-rig").hidden = false;
   show("rig");
 }
 
 export function closeRig() {
   $("tab-rig").hidden = true;
-  show("home");
+  if (view === "rig") show("borrow"); // it says there why the visit ended
 }
 
-/** How many requests are waiting on Home, so they're noticed from the other tab too. */
+/** How many requests are waiting on Share, so they're noticed from the other tabs too. */
 export function setWaiting(count) {
-  const badge = $("home-count");
+  const badge = $("share-count");
   if (badge.textContent === String(count || "")) return;
   badge.textContent = count || "";
   badge.hidden = !count;
   document.title = count ? `(${count}) AnyGPU` : "AnyGPU";
-  placePill();
 }
 
-$("tab-home").addEventListener("click", () => show("home"));
-$("tab-rig-open").addEventListener("click", () => show("rig"));
-$("brand").addEventListener("click", (event) => { event.preventDefault(); show("home"); });
-new ResizeObserver(placePill).observe($("tabs"));
-document.fonts?.ready.then(placePill);
+for (const id of VIEWS) $(`tab-${id}`).addEventListener("click", () => show(id));
+$("brand").addEventListener("click", (event) => { event.preventDefault(); show(); });

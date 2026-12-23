@@ -39,7 +39,7 @@ export function toast(text, action) {
   return close;
 }
 
-/** Show a colored message strip, or hide it when there's no text. */
+/** Show a message strip, or hide it when there's no text. */
 export function banner(node, text, tone = "") {
   node.hidden = !text;
   node.className = `banner ${tone}`;
@@ -72,13 +72,13 @@ export const plain = (reason = "") => String(reason)
 export const flushed = (ms) => (ms == null ? "" : ` · VRAM flushed in ${Math.max(1, Math.round(ms))} ms`);
 
 const STATES = {
-  awaiting_approval: ["Waiting for approval", "amber"], queued: ["Queued", ""], running: ["Running", "green"],
-  requeued: ["Paused, will start over", "amber"], done: ["Done", "green"], failed: ["Failed", "bad"], timeout: ["Timed out", "bad"],
+  awaiting_approval: ["Waiting for approval", "now"], queued: ["Queued", ""], running: ["Running", "now"],
+  requeued: ["Paused, will start over", ""], done: ["Done", ""], failed: ["Failed", "bad"], timeout: ["Timed out", "bad"],
   denied: ["Denied", "bad"], rejected: ["Not accepted", "bad"], cancelled: ["Cancelled", ""],
 };
 export function stateBadge(node, state) {
   const [label, tone] = STATES[state] ?? [state, ""];
-  node.className = `badge ${tone}`;
+  node.className = `state ${tone}`;
   node.textContent = label;
 }
 

@@ -390,7 +390,7 @@ def serve_page(app: FastAPI) -> None:
     for path in sorted(UI_DIR.iterdir()):
         if path.suffix in (".css", ".js"):
             serve_file(f"/static/{path.name}", path)
-    for name in ("logo.svg", "logo-dark.svg", "icon.svg", "topography-bg.js"):
+    for name in ("logo-mono.svg", "logo-mono-dark.svg", "icon.svg", "gaming-pc.webp", "topography-bg.js"):
         serve_file(f"/{name}", WEB_DIR / name)
 
 

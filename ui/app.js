@@ -16,7 +16,7 @@ $("theme").addEventListener("click", () => {
 });
 labelTheme();
 
-nav.show("home");
+nav.show();
 if ("join" in root.dataset) { // a friend's computer serves this page to a plain browser: only the Borrow side
   borrow.start(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   borrow.fromLink(location.hash);

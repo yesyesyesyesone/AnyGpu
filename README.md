@@ -17,7 +17,7 @@ curl -fsSL https://anygpu-63a660.gitlab.io/install.sh | sh
 
 ![AnyGPU: borrow a friend's GPU](web/share.jpg)
 
-The app: lend on the left, borrow on the right.
+The app has three tabs: Share, Borrow and Settings.
 
 ![The AnyGPU window, sharing a computer](web/app-share-light.webp)
 
@@ -74,7 +74,7 @@ flowchart LR
 * **Native Workers, No Docker GPU:** Macs use **Metal**, Windows/Linux PCs use **CUDA / OptiX / Vulkan** directly. (Docker on macOS runs in a Linux VM and can't reach the Apple GPU.)
 * **Borrow Local AI (Zero Downloads):** Streams tokens from your friend's Ollama models to your laptop with `0 GB` downloaded locally.
 * **Borrow Compute Jobs:** Runs packed Blender `.blend` scenes headlessly (`--background --disable-autoexec`) or Python scripts, with live logs and auto-downloaded outputs. The host approves every job. A job can run for 8 hours by default; the owner can pick anything from 30 minutes to no limit.
-* **`<1s` Game & Activity Auto-Pause + VRAM Flush:** Polls for mouse/keyboard input and launched games every 250ms, sends `keep_alive: 0` to unload Ollama models from VRAM, and stops/re-queues compute jobs so the host's game isn't slowed down. A 1-click **"Simulate Friend Gaming"** button lets you test it on a single machine.
+* **`<1s` Game & Activity Auto-Pause + VRAM Flush:** Polls for mouse/keyboard input and launched games every 250ms, sends `keep_alive: 0` to unload Ollama models from VRAM, and stops/re-queues compute jobs so the host's game isn't slowed down. The **Simulate Gaming** button in Settings lets you test it on a single machine.
 * **Host Safety Guardrails:** Max GPU temp cap (default `75°C`), disk auto-cleanup, Quiet Hours, and 1-click Panic Kick.
 * **Close-Laptop-Safe Queue & Live Stats:** The host holds finished outputs until the borrower reconnects. Shows live tokens/sec and estimated cloud dollars saved.
 
@@ -124,13 +124,13 @@ cd anygpu
 
 Opens **`http://localhost:8765`** with your code. To start as an AI server, run `./start.sh --preset ai_server`.
 
-To try both sides on one computer, run `./start.sh --demo` and click **Use My Code**. Demo mode doesn't pause when you move the mouse.
+To try both sides on one computer, run `./start.sh --demo` and click **Try it with my own code** on the Borrow tab. Demo mode doesn't pause when you move the mouse.
 
 ### Connecting Two Computers Over the Internet
 On the same Wi-Fi you don't need this: turn on **Share on My Wi-Fi** and send the link.
 
 1. Put this whole repository on a small server (Render and Fly.io both work) with `pip install -r requirements.txt` as the build step and `python -m relay.server` as the start command.
-2. In the app, open Safety Guardrails and type its address, like `my-relay.onrender.com`, into **Internet Relay**. (Or set `ANYGPU_RELAY=wss://my-relay.onrender.com/ws`.)
+2. In the app, open Settings and type its address, like `my-relay.onrender.com`, into **Internet Relay**. (Or set `ANYGPU_RELAY=wss://my-relay.onrender.com/ws`.)
 3. Send the link the app shows. It opens in any browser, and anyone who has the app can type the code instead, once they use the same relay.
 
 ---

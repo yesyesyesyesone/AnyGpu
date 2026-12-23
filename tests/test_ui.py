@@ -35,7 +35,7 @@ async def ready(ws):
 def test_page_and_every_file_it_loads(app_server):
     page = httpx.get(app_server.http + "/")
     assert page.status_code == 200 and "AnyGPU" in page.text
-    for path in ("/logo.svg", "/logo-dark.svg", "/icon.svg", "/topography-bg.js", "/static/backdrop.js", "/static/styles.css", "/static/app.js", "/static/lend.js",
+    for path in ("/logo-mono.svg", "/logo-mono-dark.svg", "/icon.svg", "/gaming-pc.webp", "/topography-bg.js", "/static/backdrop.js", "/static/styles.css", "/static/app.js", "/static/lend.js",
                  "/static/borrow.js", "/static/chat.js", "/static/jobs.js", "/static/zip.js", "/static/nav.js", "/static/dom.js"):
         assert httpx.get(app_server.http + path).status_code == 200, path
     assert httpx.get(app_server.http + "/static/server.py").status_code == 404
@@ -136,7 +136,10 @@ def test_wifi_door_opens_and_closes_and_keeps_the_controls_inside(ollama, monkey
             assert code == state["code"] and state["preset"] == "ai_server"
 
             async with httpx.AsyncClient() as browser:
-                assert "<html data-join " in (await browser.get(url)).text
+                page = (await browser.get(url)).text
+                assert "<html data-join " in page
+                for path in re.findall(r'(?:src|href)="/([^"]+)"', page):
+                    assert (await browser.get(url.split("#")[0] + path)).status_code == 200, path
                 assert (await browser.get(url + "api/config")).status_code == 404
             door = url.replace("http", "ws") + "ws"
             with pytest.raises(websockets.InvalidStatus):

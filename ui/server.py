@@ -183,7 +183,7 @@ def create_app(relay_url: str | None = None, relay_port: int = 8766, wifi_port: 
         app.add_api_route(url, lambda: FileResponse(path, headers=NO_CACHE), methods=["GET"])
 
     serve_file("/", UI_DIR / "index.html")
-    for name in ("logo.svg", "logo-dark.svg", "icon.svg", "topography-bg.js"):
+    for name in ("logo-mono.svg", "logo-mono-dark.svg", "icon.svg", "gaming-pc.webp", "topography-bg.js"):
         serve_file(f"/{name}", WEB_DIR / name)
     for path in sorted(UI_DIR.iterdir()):
         if path.suffix in (".css", ".js"):

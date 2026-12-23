@@ -41,7 +41,10 @@ function receive(msg) {
 }
 
 const ringing = []; // closes each "wants to…" toast once everything is answered
-const ring = (text) => ringing.push(toast(text, nav.current() === "home" ? null : { label: "Review", run: () => nav.show("home") }));
+function hush() { for (const close of ringing.splice(0)) close(); }
+const ring = (text) => ringing.push(toast(text, nav.current() === "share" ? null : { label: "Review", run: () => nav.show("share") }));
+
+$("tab-share").addEventListener("click", hush); // the requests themselves are on Share
 
 // ---- rendering
 
@@ -55,14 +58,14 @@ function render() {
   if (!state.connected) setStatus("off", "Relay offline");
   else if (state.status === "paused") setStatus("paused", "Paused");
   else if (state.peers.length > 1) setStatus("busy", `Lending to ${state.peers.length} people`);
-  else if (state.peers.length || state.status === "working") setStatus("busy", "Lending · Active");
-  else setStatus("", "Idle & Ready");
+  else if (state.peers.length || state.status === "working") setStatus("busy", "Lending");
+  else setStatus("", "Ready");
 
   yieldGpu(state.status === "working" || /gaming|°C/.test(state.pause_reason ?? "")); // not for "owner active": that's them using this app
   $("host-name").textContent = state.name;
   $("panic").hidden = !(state.peers.length || state.pending.length);
   $("simulate").setAttribute("aria-pressed", String(state.simulating));
-  banner($("host-pause"), state.pause_reason && `Auto-Paused: ${plain(state.pause_reason)}${flushed(state.last_flush_ms)}`, "amber");
+  banner($("host-pause"), state.pause_reason && `Auto-Paused: ${plain(state.pause_reason)}${flushed(state.last_flush_ms)}`);
 
   borrow.start(state.relay_url);
   renderCode();
@@ -73,7 +76,9 @@ function render() {
 }
 
 function renderCode() {
-  const code = $("code"), peer = state && oneFriend() ? state.peers[0] : null, asking = state?.pending.length;
+  const code = $("code"), peer = state && oneFriend() ? state.peers[0] : null;
+  $("invite").hidden = Boolean(state && oneFriend() && state.pending.length); // the code is used up, so the request takes its place
+  $("code-title").textContent = peer ? "Lending To" : "Your Code";
   code.className = `code ${peer ? "person" : !usable() ? "empty" : state.code.length > 6 ? "long" : ""}`;
   code.textContent = peer ? peer.name : usable() ? state.code_display : "--- ---";
   code.title = peer?.name ?? "";
@@ -82,8 +87,7 @@ function renderCode() {
   $("ttl").hidden = !usable() || !state.code_ttl;
   if (!state) $("code-note").textContent = "Start AnyGPU again to get a code. This page reconnects by itself.";
   else if (!state.connected) $("code-note").textContent = `Can’t reach the relay at ${state.relay_url}. Trying again.`;
-  else if (peer) $("code-note").textContent = "is connected. You get a new code when they leave.";
-  else if (asking) $("code-note").textContent = "Your code was used. Allow or deny the request above.";
+  else if (peer) $("code-note").textContent = "You get a new code when they leave.";
   else if (!usable()) $("code-note").textContent = "Getting a code";
   else tick();
 }
@@ -96,7 +100,7 @@ function tick() {
     return;
   }
   const left = Math.ceil(Math.max(0, codeEnds - Date.now()) / 1000);
-  $("code-note").textContent = `Works once · new code in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  $("code-note").textContent = `Send it to a friend. It works once, and changes in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}.`;
   $("ttl-fill").style.transform = `scaleX(${Math.min(1, left / state.code_ttl)})`;
 }
 
@@ -147,15 +151,14 @@ function renderApprovals() {
       (allow) => send({ type: "approve_job", job_id: job.id, allow }));
   }, () => {});
   nav.setWaiting(waiting.length);
-  if (!waiting.length) for (const close of ringing.splice(0)) close();
+  if (!waiting.length) hush();
 }
 
 function renderActivity() {
   const { stats } = state;
-  $("stat-tps").textContent = speed(stats.last_tps);
+  $("stat-tps").textContent = stats.last_tps ? `${speed(stats.last_tps)} tok/s` : "–";
   $("stat-jobs").textContent = stats.jobs_done;
   $("stat-saved").textContent = money(stats.saved_usd);
-  $("host-saved").textContent = `${money(stats.saved_usd)} saved`;
   sync($("host-jobs"), state.jobs.toReversed(),
     () => h("li", {}, h("div", {}, h("strong"), h("span", { className: "fine" })), h("span")),
     (row, job) => {
@@ -168,14 +171,12 @@ function renderActivity() {
 function renderHardware(hw) {
   const { gpu } = hw;
   $("backend").textContent = gpu.backend;
-  $("backend").hidden = false;
   $("hw-gpu").textContent = [gpu.name, gpu.vram_gb && `${gpu.vram_gb} GB`].filter(Boolean).join(" · ");
   $("hw-cpu").textContent = `${hw.cpu_cores} cores · ${hw.ram_gb} GB`;
-  $("hw-temp").textContent = `${hw.gpu_temp_c == null ? "No sensor" : `${Math.round(hw.gpu_temp_c)}°C`} · ${Math.round(hw.cpu_pct)}%`;
+  $("hw-temp").textContent = hw.gpu_temp_c == null ? "No sensor" : `${Math.round(hw.gpu_temp_c)}°C`;
+  $("hw-load").textContent = `${Math.round(hw.cpu_pct)}%`;
   $("temp-note").hidden = hw.gpu_temp_c != null;
-  const models = hw.ollama?.map((m) => ({ id: m.name, text: m.name }));
-  sync($("models"), models?.length ? models : [{ id: "none", text: hw.ollama ? "Ollama has no models yet" : "Ollama isn’t running" }],
-    () => h("span", { className: "badge" }), (row, model) => { row.textContent = model.text; });
+  $("models").textContent = hw.ollama?.map((m) => m.name).join("\n") || (hw.ollama ? "Ollama has none yet" : "Ollama isn’t running");
 }
 
 // ---- the owner's controls
@@ -194,7 +195,6 @@ function renderSettings(s) {
   for (const id in sliders) if (!dragging.has(id)) paintSlider(id, s[sliders[id][0]]);
   const { sandbox } = state;
   $("sandbox-badge").textContent = sandbox ? "On" : "Not available";
-  $("sandbox-badge").className = `badge ${sandbox ? "green" : "amber"}`;
   $("sandbox-note").textContent = sandbox ? "Renders and scripts can’t read your files, go online or touch your other apps."
     : "Windows has none that fits, and on Linux you need to install bubblewrap. Scripts are refused until then.";
   $("need-sandbox-row").hidden = Boolean(sandbox);
