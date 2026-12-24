@@ -15,8 +15,8 @@ jobs:
       fail-fast: false # no Mac free shouldn't stop the Windows app
       matrix:
         include:
-          - { on: macos-latest, zip: AnyGPU-Mac.zip, program: dist/AnyGPU.app/Contents/MacOS/AnyGPU }
-          - { on: windows-latest, zip: AnyGPU-Windows.zip, program: dist/AnyGPU/AnyGPU.exe }
+          - { on: macos-latest, zip: AnyGPU-Mac.zip }
+          - { on: windows-latest, zip: AnyGPU-Windows.zip }
     runs-on: ${{ matrix.on }}
     defaults:
       run:
@@ -30,16 +30,34 @@ jobs:
           cache-dependency-path: requirements*.txt
       - run: pip install -r requirements-app.txt
       - run: pyinstaller --noconfirm --log-level WARN desktop.spec
-      - name: Start it once, to be sure it does
+      - name: Start it once, to be sure it does (Mac)
+        if: runner.os == 'macOS'
         timeout-minutes: 5
         run: |
           trap 'cat ~/.anygpu/desktop.log || true' ERR
-          "${{ matrix.program }}" &
+          dist/AnyGPU.app/Contents/MacOS/AnyGPU &
           curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health
           sleep 20 # it has to keep running, not just start
           curl --silent --fail --output page.html http://127.0.0.1:8765/
           grep -q "<title>AnyGPU" page.html
           kill $! || true
+      # Start-Process gives it no console, like a double-click does. Started from bash, it once passed here and crashed for everyone.
+      - name: Start it once, to be sure it does (Windows)
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $app = Start-Process dist\AnyGPU\AnyGPU.exe -PassThru
+          $null = $app.Handle # or its exit code can't be read later
+          curl.exe --silent --show-error --fail --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health
+          Start-Sleep 20 # it has to keep running, not just start
+          $page = curl.exe --silent --show-error --fail http://127.0.0.1:8765/ | Out-String
+          $works = $page -match "<title>AnyGPU"
+          Get-Content "$HOME\.anygpu\desktop.log" -ErrorAction SilentlyContinue
+          Stop-Process -Name AnyGPU -Force -ErrorAction SilentlyContinue
+          if (-not $works) { echo "AnyGPU didn't keep running. Stopped: $($app.HasExited), code $($app.ExitCode)"; exit 1 }
+          echo "AnyGPU starts and keeps running."
+          exit 0
       - name: Zip
         run: |
           if [ "$RUNNER_OS" = macOS ]; then ditto -c -k --keepParent dist/AnyGPU.app "${{ matrix.zip }}"
