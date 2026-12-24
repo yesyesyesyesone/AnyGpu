@@ -1,14 +1,14 @@
 #!/bin/sh
 # Installs AnyGPU on a Mac, or updates it:
-#   curl -fsSL https://anygpu-63a660.gitlab.io/install.sh | sh
+#   curl -fsSL https://yesyesyesyesone.github.io/AnyGpu/install.sh | sh
 set -eu
 
 stop() { echo "$1" >&2; exit 1; }
 
 # In a function, so nothing runs if only half of this file arrives.
 main() {
-  zip="${ANYGPU_ZIP:-https://gitlab.com/jmm120915/anygpu/-/releases/permalink/latest/downloads/AnyGPU-Mac.zip}"
-  [ "$(uname -s)" = Darwin ] || stop "This command is for Macs. For Windows and Linux, see https://anygpu-63a660.gitlab.io/#download"
+  zip="${ANYGPU_ZIP:-https://github.com/yesyesyesyesone/AnyGpu/releases/latest/download/AnyGPU-Mac.zip}"
+  [ "$(uname -s)" = Darwin ] || stop "This command is for Macs. For Windows and Linux, see https://yesyesyesyesone.github.io/AnyGpu/#download"
   [ "$(sysctl -n hw.optional.arm64 2>/dev/null || true)" = 1 ] || stop "The app needs a Mac with an Apple chip (M1 or newer). You can still borrow: open your friend's link in a browser."
   [ "$(sw_vers -productVersion | cut -d. -f1)" -ge 12 ] || stop "AnyGPU needs macOS 12 or newer."
 

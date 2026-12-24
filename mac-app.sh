@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Builds AnyGPU.app and starts it once, to be sure it does. GitLab's free plan has no Macs, so this runs on yours.
+# Builds AnyGPU.app and starts it once, to be sure it does. GitHub builds it too, so this is for when it has no Mac free.
 #   ./mac-app.sh            makes dist/AnyGPU-Mac.zip
-#   ./mac-app.sh --upload   also puts it on GitLab, where the website's Mac command gets it (needs: glab auth login)
+#   ./mac-app.sh --upload   also puts it on GitHub, where the website's Mac command gets it (needs: gh auth login)
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -22,6 +22,6 @@ ditto -c -k --keepParent dist/AnyGPU.app dist/AnyGPU-Mac.zip
 echo "Made dist/AnyGPU-Mac.zip"
 
 if [ "${1:-}" = --upload ]; then
-  glab api --method PUT "projects/jmm120915%2Fanygpu/packages/generic/anygpu/latest/AnyGPU-Mac.zip" --input dist/AnyGPU-Mac.zip
-  echo "It's on GitLab."
+  gh release upload app dist/AnyGPU-Mac.zip --clobber --repo yesyesyesyesone/AnyGpu
+  echo "It's on GitHub."
 fi

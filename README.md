@@ -2,17 +2,17 @@
 
 > Use a friend's gaming PC from your laptop for AI chat, Blender renders and Python scripts. Or turn a spare computer into a 24/7 AI server for up to 25 people. Jobs run in a sandbox, and everything stops the moment the owner starts gaming.
 
-**[Website](https://anygpu-63a660.gitlab.io/)** · **[Code on GitLab](https://gitlab.com/jmm120915/anygpu)** · **[Download for Windows](https://gitlab.com/jmm120915/anygpu/-/releases/permalink/latest/downloads/AnyGPU-Windows.zip)**
+**[Website](https://yesyesyesyesone.github.io/AnyGpu/)** · **[Code on GitHub](https://github.com/yesyesyesyesone/AnyGpu)** · **[Download for Windows](https://github.com/yesyesyesyesone/AnyGpu/releases/latest/download/AnyGPU-Windows.zip)**
 
 **Mac (Apple chip):** paste this into Terminal. It installs the app, or updates it.
 
 ```bash
-curl -fsSL https://anygpu-63a660.gitlab.io/install.sh | sh
+curl -fsSL https://yesyesyesyesone.github.io/AnyGpu/install.sh | sh
 ```
 
 ![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Chromebook%20(borrow)-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Pipeline](https://gitlab.com/jmm120915/anygpu/badges/main/pipeline.svg)](https://gitlab.com/jmm120915/anygpu/-/pipelines)
+[![Tests](https://github.com/yesyesyesyesone/AnyGpu/actions/workflows/tests.yml/badge.svg)](https://github.com/yesyesyesyesone/AnyGpu/actions)
 ![Mode](https://img.shields.io/badge/execution-Native%20Metal%20%2F%20CUDA-10b981)
 
 ![AnyGPU: borrow a friend's GPU](web/share.jpg)
@@ -117,8 +117,8 @@ On a Mac or Windows PC you can install the app above instead. The Windows build 
 **Requirements to run it from the code:** Python 3.10+. Optional: [Ollama](https://ollama.com) (for LLM borrowing) and [Blender](https://www.blender.org) (for render jobs) on the host. On Windows, run `start.sh` from Git Bash or WSL.
 
 ```bash
-git clone https://gitlab.com/jmm120915/anygpu.git
-cd anygpu
+git clone https://github.com/yesyesyesyesone/AnyGpu.git
+cd AnyGpu
 ./start.sh
 ```
 
@@ -144,9 +144,9 @@ anygpu/
 ├── ui/               # The app's window, plain HTML/JS
 ├── web/              # The website
 ├── desktop.py        # The desktop app (desktop.spec packages it)
-├── mac-app.sh        # Builds the Mac app, and uploads it to GitLab with --upload
+├── mac-app.sh        # Builds the Mac app on your own Mac, and uploads it to GitHub with --upload
 ├── tests/            # End-to-end test (pairing -> job -> auto-pause -> output), Ollama/Blender mocked
-├── .gitlab-ci.yml    # GitLab: runs the tests, publishes the website, builds the Windows app
+├── .github/          # GitHub: runs the tests, publishes the website, builds the Mac and Windows apps
 ├── logos/, models/   # Logo drafts and the 3D graphics card (Blender)
 ├── start.sh          # 1-command launcher
 ├── LICENSE           # MIT
@@ -167,9 +167,9 @@ CI runs without a GPU, so the tests use a mock Ollama server and a stub Blender 
 
 ## Builds and Releases
 
-Every push to `main` starts a [GitLab pipeline](https://gitlab.com/jmm120915/anygpu/-/pipelines). It runs the tests and puts `web/` online with GitLab Pages. When the app itself changed, it also builds the Windows app and puts it on the [Releases page](https://gitlab.com/jmm120915/anygpu/-/releases).
+Every push to `main` runs the tests and puts `web/` online with GitHub Pages. When the app itself changed, [GitHub Actions](https://github.com/yesyesyesyesone/AnyGpu/actions) also builds the Mac and Windows apps, starts each one to be sure it runs, and puts them on the [Releases page](https://github.com/yesyesyesyesone/AnyGpu/releases).
 
-GitLab's free plan has no Macs, so the Mac app is built on a Mac with an Apple chip, by a project maintainer who has signed in with `glab auth login`:
+If GitHub has no Mac free, a project maintainer who has signed in with `gh auth login` can build the Mac app on a Mac with an Apple chip:
 
 ```bash
 ./mac-app.sh --upload

@@ -1,0 +1,66 @@
+# Builds the desktop app for Mac and Windows and puts both on the Releases page, where the website's Download buttons point.
+name: Desktop app
+on:
+  push:
+    branches: [main]
+    paths: [host/**, relay/**, ui/**, "web/*.svg", web/gaming-pc.webp, web/topography-bg.js, desktop.*, requirements*.txt, .github/workflows/app.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: desktop-app
+jobs:
+  build:
+    strategy:
+      fail-fast: false # no Mac free shouldn't stop the Windows app
+      matrix:
+        include:
+          - { on: macos-latest, zip: AnyGPU-Mac.zip, program: dist/AnyGPU.app/Contents/MacOS/AnyGPU }
+          - { on: windows-latest, zip: AnyGPU-Windows.zip, program: dist/AnyGPU/AnyGPU.exe }
+    runs-on: ${{ matrix.on }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - run: pip install -r requirements-app.txt
+      - run: pyinstaller --noconfirm --log-level WARN desktop.spec
+      - name: Start it once, to be sure it does
+        timeout-minutes: 5
+        run: |
+          trap 'cat ~/.anygpu/desktop.log || true' ERR
+          "${{ matrix.program }}" &
+          curl --silent --fail --retry 60 --retry-delay 1 --retry-all-errors http://127.0.0.1:8765/health
+          sleep 20 # it has to keep running, not just start
+          curl --silent --fail --output page.html http://127.0.0.1:8765/
+          grep -q "<title>AnyGPU" page.html
+          kill $! || true
+      - name: Zip
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then ditto -c -k --keepParent dist/AnyGPU.app "${{ matrix.zip }}"
+          else (cd dist && 7z a "../${{ matrix.zip }}" AnyGPU); fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.zip }}
+          path: ${{ matrix.zip }}
+  release:
+    needs: build
+    if: ${{ !cancelled() }} # puts up whichever apps built and started
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --target "$GITHUB_SHA" --title "AnyGPU for Mac and Windows" --notes "Always the newest build. Mac: Apple chip (M1 or newer), macOS 12 or newer. Install it with the command at https://yesyesyesyesone.github.io/AnyGpu/#download. Windows: 10 or 11, 64-bit. On Linux, run start.sh."
+          gh release upload app AnyGPU-*.zip --clobber

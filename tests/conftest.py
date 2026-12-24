@@ -7,7 +7,7 @@ from tests.fakes import BackgroundServer, fake_ollama_app, make_fake_blender
 
 @pytest.fixture(autouse=True)
 def allow_no_sandbox(monkeypatch):
-    """GitLab's Linux machines have no bubblewrap. There, jobs run as they do for an owner who allows them without a sandbox."""
+    """The Linux machines that run the tests online have no bubblewrap. There, jobs run as they do for an owner who allows them without a sandbox."""
     if not sandbox.kind():
         monkeypatch.setitem(daemon.DEFAULT_SETTINGS, "need_sandbox", False)
         make = workers.ComputeRunner.__init__

@@ -1,0 +1,17 @@
+# Runs the tests on every push to main.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    container: python:3.13-slim
+    steps:
+      - uses: actions/checkout@v7
+      - run: pip install --quiet -r requirements.txt -r requirements-dev.txt
+      - run: python -m pytest tests/
